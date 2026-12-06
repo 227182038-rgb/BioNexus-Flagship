@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-import xml.etree.ElementTree as ET
+from xml.etree.ElementTree import ParseError
+
+from defusedxml import ElementTree as DefusedET
+from defusedxml.common import DefusedXmlException
 
 from nexus.knowledge.base import KnowledgeClient, KnowledgeError, KnowledgeRecord, KnowledgeSource
 from nexus.core.exceptions import PubMedError
@@ -83,8 +86,13 @@ class PubMedClient(KnowledgeClient):
 
     def _parse_articles(self, xml_text: str) -> list[KnowledgeRecord]:
         try:
-            root = ET.fromstring(xml_text)
-        except ET.ParseError as exc:
+            root = DefusedET.fromstring(
+                xml_text,
+                forbid_dtd=True,
+                forbid_entities=True,
+                forbid_external=True,
+            )
+        except (ParseError, DefusedXmlException) as exc:
             raise PubMedError(f"Failed to parse PubMed XML: {exc}") from exc
 
         records: list[KnowledgeRecord] = []
