@@ -18,6 +18,9 @@ class AtomInfo:
     atom_name: str
     element: str
     coord: NDArray[np.float64]
+    model_id: int = 0
+    insertion_code: str = ""
+    altloc: str = ""
 
 
 @dataclass

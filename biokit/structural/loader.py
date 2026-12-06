@@ -66,6 +66,9 @@ def iter_atoms(structure: Structure) -> Iterator[AtomInfo]:
                         atom_name=atom.get_name(),
                         element=atom.element or "",
                         coord=np.asarray(atom.coord, dtype=float),
+                        model_id=model.id,
+                        insertion_code=str(residue.id[2]).strip(),
+                        altloc=str(atom.get_altloc()).strip(),
                     )
 
 
