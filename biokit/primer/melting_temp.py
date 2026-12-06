@@ -38,13 +38,15 @@ _NN_DS: dict[str, float] = {
     "GA": -22.2,
     "TC": -22.2,
     "CG": -27.2,
-    "GC": -24.8,
+    "GC": -24.4,
     "GG": -19.9,
     "CC": -19.9,
 }
-_INIT_DH = 0.2
-_INIT_DS = -5.7
-_INIT_DS_TERMINAL_AT = -1.4
+_INIT_AT_DH = 2.3
+_INIT_AT_DS = 4.1
+_INIT_GC_DH = 0.1
+_INIT_GC_DS = -2.8
+_SALT_DS_PER_NN = 0.368
 
 
 def tm_wallace(sequence: str) -> float:
@@ -85,25 +87,27 @@ def tm_nearest_neighbor(
     seq = sequence.upper()
     if len(seq) < 2:
         raise PrimerError("sequence must be ≥ 2 nt for nearest-neighbour Tm")
-    dh = _INIT_DH
-    ds = _INIT_DS
-    if seq[0] in "AT":
-        ds += _INIT_DS_TERMINAL_AT
-    if seq[-1] in "AT":
-        ds += _INIT_DS_TERMINAL_AT
+    if na_conc <= 0:
+        raise PrimerError("na_conc must be > 0")
+    dh = 0.0
+    ds = 0.0
+    terminal_at = sum(base in "AT" for base in (seq[0], seq[-1]))
+    terminal_gc = 2 - terminal_at
+    dh += _INIT_AT_DH * terminal_at + _INIT_GC_DH * terminal_gc
+    ds += _INIT_AT_DS * terminal_at + _INIT_GC_DS * terminal_gc
     for i in range(len(seq) - 1):
         pair = seq[i : i + 2]
         if pair not in _NN_DH:
             raise PrimerError(f"unsupported NN pair: {pair!r}")
         dh += _NN_DH[pair]
         ds += _NN_DS[pair]
+    # SantaLucia (1998) salt correction is applied to entropy, not Tm.
+    ds += _SALT_DS_PER_NN * (len(seq) - 1) * math.log(na_conc / 1000.0)
     r = 1.987
     dh_cal = dh * 1000.0
     ct = primer_conc * 1e-9
     tm_k = dh_cal / (ds + r * math.log(ct / 4.0))
-    tm_c = tm_k - 273.15
-    tm_c += 16.6 * math.log10(na_conc / 1000.0)
-    return tm_c
+    return tm_k - 273.15
 
 
 __all__ = ["tm_gc", "tm_nearest_neighbor", "tm_wallace"]
