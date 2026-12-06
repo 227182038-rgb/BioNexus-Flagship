@@ -15,13 +15,13 @@ Endpoints:
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Annotated, Any
 import logging
 import uuid
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from nexus.providers.dummy import DummyProvider
 from nexus.sdk import Nexus
@@ -154,6 +154,32 @@ async def security_headers_and_auth_middleware(request: Request, call_next):
         "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
         "Cache-Control": "no-store",
     }
+
+    # Bound request bodies before authentication or JSON parsing.  Chunked
+    # bodies without Content-Length must be bounded by the ASGI server/proxy;
+    # this check covers ordinary clients and rejects oversized declarations.
+    declared_length = request.headers.get("content-length")
+    if declared_length is not None:
+        try:
+            content_length = int(declared_length)
+        except ValueError:
+            return JSONResponse(
+                status_code=400,
+                content={"error": "Invalid Content-Length.", "correlation_id": cid},
+                headers=security_headers,
+            )
+        if content_length < 0:
+            return JSONResponse(
+                status_code=400,
+                content={"error": "Invalid Content-Length.", "correlation_id": cid},
+                headers=security_headers,
+            )
+        if content_length > config.api.max_request_bytes:
+            return JSONResponse(
+                status_code=413,
+                content={"error": "Request body too large.", "correlation_id": cid},
+                headers=security_headers,
+            )
 
     # If CORS preflight / OPTIONS, bypass authentication
     if request.method == "OPTIONS":
@@ -365,9 +391,24 @@ def get_bionexus() -> BioNexus:
 # ── Request / response models ────────────────────────────────────────
 
 
+_QuestionText = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=20_000),
+]
+_TitleText = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=500),
+]
+_SourceUri = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=2_048),
+]
+_DocumentText = Annotated[str, StringConstraints(min_length=1, max_length=1_000_000)]
+
+
 class InterpretRequest(BaseModel):
-    question: str = Field(..., description="The question to ask.")
-    agent: str = Field("literature", description="Agent to use.")
+    question: _QuestionText = Field(..., description="The question to ask.")
+    agent: str = Field("literature", min_length=1, max_length=100, description="Agent to use.")
     context: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -382,14 +423,14 @@ class InterpretResponse(BaseModel):
 
 
 class ValidateRequest(BaseModel):
-    claim: str
+    claim: _QuestionText
     context: dict[str, Any] = Field(default_factory=dict)
 
 
 class IndexRequest(BaseModel):
-    source_uri: str
-    title: str
-    content: str
+    source_uri: _SourceUri
+    title: _TitleText
+    content: _DocumentText
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -399,7 +440,7 @@ class SearchResponse(BaseModel):
 
 
 class BiokitRequest(BaseModel):
-    program: str
+    program: str = Field(..., min_length=1, max_length=200)
     inputs: dict[str, Any]
 
 
@@ -410,8 +451,8 @@ class BiokitResponse(BaseModel):
 
 
 class ReportRequest(BaseModel):
-    title: str = "Nexus report"
-    questions: list[str] = Field(default_factory=list)
+    title: _TitleText = "Nexus report"
+    questions: list[_QuestionText] = Field(default_factory=list, max_length=100)
 
 
 class ReportResponse(BaseModel):
@@ -502,7 +543,10 @@ def index(req: IndexRequest) -> dict[str, Any]:
 
 
 @app.get("/api/search", response_model=SearchResponse)
-def search(q: str, limit: int = 5) -> SearchResponse:
+def search(
+    q: Annotated[str, Query(min_length=1, max_length=2_000)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 5,
+) -> SearchResponse:
     nx = get_nexus()
     results = nx.retriever.retrieve(q, limit=limit)
     return SearchResponse(

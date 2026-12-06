@@ -27,6 +27,9 @@ class APISettings:
     # by default so a service cannot read arbitrary host files unless the
     # operator explicitly places inputs there or overrides this setting.
     input_root: Path = Path("var/biokit_inputs")
+    # Maximum accepted Content-Length for any API request.  The server/proxy
+    # should enforce the same or a lower bound for chunked bodies (SEC-004).
+    max_request_bytes: int = 2_097_152
 
 
 @dataclass(slots=True)
@@ -169,6 +172,12 @@ class BioNexusConfig:
         input_root = self._env("BIO_NEXUS_API_INPUT_ROOT")
         if input_root:
             self.api.input_root = Path(input_root)
+        max_request = self._env("BIO_NEXUS_API_MAX_REQUEST_BYTES")
+        if max_request:
+            try:
+                self.api.max_request_bytes = int(max_request)
+            except ValueError:
+                pass
         # Resource caps at the BioKit dispatch boundary
         for env_name, attr in (
             ("BIO_NEXUS_MAX_SEQUENCE_LENGTH", "max_sequence_length"),
@@ -230,6 +239,8 @@ class BioNexusConfig:
             _ = self.api.input_root.expanduser().resolve()
         except Exception:
             errors.append(f"API input root is invalid: {self.api.input_root}")
+        if self.api.max_request_bytes <= 0:
+            errors.append("api.max_request_bytes must be positive")
         # Validate rate limit settings
         if self.rate_limit.max_requests <= 0:
             errors.append("rate_limit.max_requests must be positive")
