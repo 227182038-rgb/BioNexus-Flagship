@@ -351,6 +351,21 @@ async def _handle_configuration_error(request: Request, exc: ConfigurationError)
     )
 
 
+@app.exception_handler(Exception)
+async def _handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+    """Return a structured 500 instead of a bare framework error page."""
+    correlation_id = get_correlation_id()
+    _api_logger.error("Unhandled error [%s]: %s", correlation_id, exc, exc_info=True)
+    return JSONResponse(
+        status_code=500,
+        content={
+            "error": "Internal server error.",
+            "correlation_id": correlation_id,
+        },
+        headers={"X-Correlation-ID": correlation_id},
+    )
+
+
 # Process-global Nexus instance. Set via set_nexus() before serving.
 _NEXUS: Nexus | None = None
 
@@ -577,12 +592,7 @@ def run_biokit(req: BiokitRequest) -> BiokitResponse:
 @app.post("/api/report", response_model=ReportResponse)
 def generate_report(req: ReportRequest) -> ReportResponse:
     nx = get_nexus()
-    interpretations = []
-    for q in req.questions:
-        try:
-            interpretations.append(nx.interpret(q, agent="literature"))
-        except Exception:
-            continue
+    interpretations = [nx.interpret(q, agent="literature") for q in req.questions]
     report = nx.generate_report(req.title, interpretations)
     return ReportResponse(
         title=report.title,
