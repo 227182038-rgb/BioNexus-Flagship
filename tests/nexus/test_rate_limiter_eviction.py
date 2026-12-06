@@ -60,6 +60,19 @@ def test_active_victim_survives_flood(clock: FakeClock) -> None:
     assert allowed
 
 
+def test_checked_identity_is_never_evicted_by_its_own_check(clock: FakeClock) -> None:
+    """SEC-003: eviction at capacity must not reset the caller's own bucket."""
+    limiter = RateLimiter(max_requests=2, window_seconds=60, clock=clock, max_identities=2)
+    assert limiter.check("A")[0] is True
+    assert limiter.check("B")[0] is True
+    assert limiter.check("B")[0] is True
+
+    results = [limiter.check("A")[0] for _ in range(10)]
+
+    assert results == [True] + [False] * 9
+    assert limiter._buckets["A"][1] == 11  # denied requests still count
+
+
 def test_retry_after_semantics(clock: FakeClock) -> None:
     limiter = RateLimiter(max_requests=2, window_seconds=60, clock=clock)
     assert limiter.check("x")[0] is True

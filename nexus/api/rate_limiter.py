@@ -81,18 +81,22 @@ class RateLimiter:
         """
         now = self._clock()
         with self._lock:
-            self._evict_if_over_cap(now)
             bucket = self._buckets.get(identity)
-            if bucket is None or now - bucket[0] >= self._window_seconds:
-                # New window — reset
-                self._buckets[identity] = [now, 1]
-                return True, 0
-            # Existing window
-            bucket[1] += 1  # type: ignore[operator]
-            if bucket[1] <= self._max_requests:
-                return True, 0
-            retry_after = int(self._window_seconds - (now - bucket[0])) + 1
-            return False, max(retry_after, 1)
+            if bucket is not None and now - bucket[0] < self._window_seconds:
+                # Existing window — increment in place.  Eviction never runs
+                # on this path, so a caller cannot reset its own throttle by
+                # triggering the identity cap.
+                bucket[1] += 1  # type: ignore[operator]
+                if bucket[1] <= self._max_requests:
+                    return True, 0
+                retry_after = int(self._window_seconds - (now - bucket[0])) + 1
+                return False, max(retry_after, 1)
+            # New or expired identity: make room *after* removing this
+            # identity's own stale bucket, then insert a fresh window.
+            self._buckets.pop(identity, None)
+            self._evict_if_over_cap(now)
+            self._buckets[identity] = [now, 1]
+            return True, 0
 
     def _evict_if_over_cap(self, now: float) -> None:
         """Keep the bucket dictionary bounded (called under ``self._lock``).
