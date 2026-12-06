@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import replace
 
 from biokit.constants import STANDARD_GENETIC_CODE, START_CODON, STOP_CODONS
 from biokit.orf.models import ORF
@@ -35,7 +36,14 @@ class ORFFinder:
         orfs: list[ORF] = []
         orfs.extend(self._scan_strand(sequence, "+"))
         rc = DNA(sequence).reverse_complement().sequence
-        orfs.extend(self._scan_strand(rc, "-"))
+        # Minus-strand ORFs are discovered in reverse-complement space.  Map
+        # their half-open interval back to the input sequence so ``start`` and
+        # ``end`` always refer to forward-strand coordinates; the nucleotide
+        # and protein sequences stay gene-oriented.
+        orfs.extend(
+            replace(orf, start=len(sequence) - orf.end, end=len(sequence) - orf.start)
+            for orf in self._scan_strand(rc, "-")
+        )
         orfs.sort(key=lambda o: (o.start, o.strand))
         return orfs
 
