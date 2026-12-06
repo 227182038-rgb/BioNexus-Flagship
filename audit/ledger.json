@@ -1,0 +1,610 @@
+{
+  "schema_version": "1.0",
+  "project": "BioNexus Platform",
+  "repository_root": "bionexus (nested inside D:\\BioNexus-Flagship)",
+  "branch": "audit/bionexus-10",
+  "baseline_commit": "de36b8919fd859471a6dac6c42f7743e3a42f1a0",
+  "baseline_tag": "audit-baseline",
+  "updated": "2026-12-06",
+  "environment": {
+    "os": "Windows 11 Home Single Language 10.0.26300 64-bit",
+    "audit_python": "3.12.10",
+    "clean_venv": "D:\\bnx-audit-venv312",
+    "install_command": "pip install -e \".[dev,openai,anthropic,glm,ollama]\"",
+    "install_exit_code": 0,
+    "packages": {
+      "biopython": "1.88",
+      "fastapi": "0.165.2",
+      "mypy": "2.4.1",
+      "numpy": "2.5.5",
+      "pydantic": "2.14.4",
+      "pytest": "8.4.2",
+      "ruff": "0.17.6",
+      "scipy": "1.18.1",
+      "starlette": "1.10.0",
+      "uvicorn": "0.55.0"
+    },
+    "friction": [
+      "Project Git repository is nested at bionexus; the parent directory has no commits.",
+      "Python 3.13 scipy wheel install stalled (incomplete-download); Python 3.12 used.",
+      "C: drive had ~120 MB free; caches and temp moved to D:."
+    ]
+  },
+  "baseline": {
+    "pytest": {
+      "command": "python -m pytest",
+      "exit_code": 0,
+      "result": "360 passed, 1 warning, 75.80% coverage",
+      "duration_seconds": 107.93,
+      "evidence": "audit/baseline/pytest-clean-venv312.txt"
+    },
+    "existing_venv_pytest": {
+      "command": ".\\.venv\\Scripts\\python.exe -m pytest",
+      "exit_code": 0,
+      "result": "360 passed, 1 warning, 75.80% coverage",
+      "duration_seconds": 107.71,
+      "evidence": "audit/baseline/pytest-existing-venv.txt"
+    },
+    "ruff": {
+      "command": "python -m ruff check .",
+      "exit_code": 1,
+      "result": "155 errors (74 .agents, 57 nexus, 14 tests, 10 audit)",
+      "evidence": "audit/baseline/ruff-clean-venv312.txt"
+    },
+    "mypy": {
+      "command": "python -m mypy nexus bridge biokit",
+      "exit_code": 1,
+      "result": "54 errors in 17 files",
+      "evidence": "audit/baseline/mypy-clean-venv312.txt"
+    },
+    "pip_audit": {
+      "command": "python -m pip_audit --format json",
+      "exit_code": 1,
+      "result": "PyJWT 2.8.0 (19 advisory IDs), pytest 8.4.2 (1 advisory ID)",
+      "evidence": "audit/baseline/pip-audit.json"
+    }
+  },
+  "findings": [
+    {
+      "id": "SEC-001",
+      "title": "Arbitrary host file read through /api/biokit file parsers",
+      "category": "security",
+      "severity": "critical",
+      "status": "open",
+      "module": "nexus/api/app.py, bridge/biokit_programs.py, biokit/io/*, biokit/blast/parser.py",
+      "description": "The API forwards user-controlled 'source' and 'path' strings directly to parsers that read any existing host file. An unauthenticated or authenticated client can read secrets outside the repository.",
+      "evidence": [
+        {
+          "kind": "reproduction",
+          "ref": "audit/repro/phase1_evidence.py",
+          "detail": "POST /api/biokit {program: parse_bed, inputs: {source: D:\\bnx-temp\\outside-secret.bed}} returned HTTP 200 and SECRET_CHROM."
+        },
+        {
+          "kind": "file",
+          "ref": "biokit/io/bed.py:77",
+          "detail": "_resolve_input calls Path(s).exists()/read_text() on the raw API string."
+        }
+      ],
+      "impact": "Confidentiality breach: .env files, API keys, user data, and any file readable by the service account.",
+      "acceptance_check": "tests/nexus/test_api_biokit_path_safety.py: external, traversal, and wrong-extension paths return 400; in-root files and inline text succeed.",
+      "fix_commit": null,
+      "verified_by": null,
+      "notes": "Fix at the API boundary; direct library/CLI callers remain trusted."
+    },
+    {
+      "id": "SEC-002",
+      "title": "XML parsers accept DTD and entity declarations",
+      "category": "security",
+      "severity": "medium",
+      "status": "open",
+      "module": "biokit/blast/parser.py, nexus/knowledge/pubmed.py",
+      "description": "ElementTree parses attacker-supplied BLAST and PubMed XML without forbidding DTDs or entities. External entities currently error but internal entity expansion is accepted up to the expat amplification limit.",
+      "evidence": [
+        {
+          "kind": "reproduction",
+          "ref": "audit/repro/xxe_amplification.py",
+          "detail": "Internal entity expanded to 1,000,000 characters; level 6 triggered expat amplification ParseError."
+        },
+        {
+          "kind": "file",
+          "ref": "biokit/blast/parser.py:58",
+          "detail": "ET.parse(str(p)) with default parser."
+        },
+        {
+          "kind": "file",
+          "ref": "nexus/knowledge/pubmed.py:86",
+          "detail": "ET.fromstring(xml_text) with default parser."
+        }
+      ],
+      "impact": "Denial of service through entity expansion; parser differential and future external-entity behaviour.",
+      "acceptance_check": "tests/unit/test_xml_hardening.py: DOCTYPE/external/internal entities raise InvalidFormatError or PubMedError; normal BLAST/PubMed XML parses.",
+      "fix_commit": null,
+      "verified_by": null,
+      "notes": "Adds defusedxml as a runtime dependency."
+    },
+    {
+      "id": "SEC-003",
+      "title": "Rate-limiter eviction resets the identity being checked",
+      "category": "security",
+      "severity": "medium",
+      "status": "open",
+      "module": "nexus/api/rate_limiter.py",
+      "description": "check() calls _evict_if_over_cap before looking up the caller. At capacity, the lowest-count bucket (frequently the caller) is deleted, so the caller is reinserted with a fresh window and bypasses the limit.",
+      "evidence": [
+        {
+          "kind": "reproduction",
+          "ref": "audit/repro/phase1_evidence.py",
+          "detail": "RateLimiter(max_requests=2, max_identities=2): ten further checks by A were all allowed."
+        },
+        {
+          "kind": "file",
+          "ref": "nexus/api/rate_limiter.py:84",
+          "detail": "Eviction runs before bucket lookup."
+        }
+      ],
+      "impact": "Per-identity rate limits can be bypassed at the identity cap, enabling request floods.",
+      "acceptance_check": "tests/nexus/test_rate_limiter_eviction.py: checked identity is never evicted by its own check; exactly max_requests allowed.",
+      "fix_commit": null,
+      "verified_by": null,
+      "notes": "Identity floods can still evict idle victims; documented residual risk."
+    },
+    {
+      "id": "SEC-004",
+      "title": "Unbounded API request fields and bodies",
+      "category": "security",
+      "severity": "medium",
+      "status": "open",
+      "module": "nexus/api/app.py",
+      "description": "question, claim, content, q, limit, title, and report question lists have no validation bounds; arbitrary bodies are accepted before JSON parsing.",
+      "evidence": [
+        {
+          "kind": "reproduction",
+          "ref": "audit/repro/phase1_evidence.py",
+          "detail": "200k-character question returned 200; limit=100000000 and limit=-5 returned 200."
+        },
+        {
+          "kind": "file",
+          "ref": "nexus/api/app.py:367",
+          "detail": "InterpretRequest.question is an unconstrained str; search limit is an int with no bounds."
+        }
+      ],
+      "impact": "Memory/CPU exhaustion, oversized RAG indexing, and pathological retrieval limits.",
+      "acceptance_check": "tests/nexus/test_api_request_limits.py: oversized fields return 422; oversized bodies return 413.",
+      "fix_commit": null,
+      "verified_by": null,
+      "notes": "Chunked bodies without Content-Length remain a server/proxy responsibility; documented."
+    },
+    {
+      "id": "SEC-005",
+      "title": "Vulnerable transitive PyJWT in the GLM extra",
+      "category": "security",
+      "severity": "medium",
+      "status": "open",
+      "module": "pyproject.toml",
+      "description": "The glm extra installs zhipuai, which resolves PyJWT 2.8.0. pip-audit reports 19 advisory IDs including signature/verification and key-confusion classes.",
+      "evidence": [
+        {
+          "kind": "scan",
+          "ref": "audit/baseline/pip-audit.json",
+          "detail": "PyJWT 2.8.0 vulnerabilities; Required-by: zhipuai."
+        }
+      ],
+      "impact": "If PyJWT is used by the GLM provider path, affected versions can permit token verification weaknesses; at minimum the shipped environment contains known-vulnerable code.",
+      "acceptance_check": "Clean install with .[glm] plus pip-audit reports no PyJWT advisory.",
+      "fix_commit": null,
+      "verified_by": null,
+      "notes": "Pin a patched PyJWT range in the glm extra; runtime code does not use PyJWT directly."
+    },
+    {
+      "id": "API-001",
+      "title": "/api/report silently swallows per-question failures",
+      "category": "api",
+      "severity": "medium",
+      "status": "open",
+      "module": "nexus/api/app.py",
+      "description": "generate_report catches Exception for each question and continues. A total provider outage produces HTTP 200 with zero sections and an empty report.",
+      "evidence": [
+        {
+          "kind": "reproduction",
+          "ref": "audit/repro/phase1_evidence.py",
+          "detail": "Provider raising RuntimeError produced HTTP 200 with n_sections=0."
+        },
+        {
+          "kind": "file",
+          "ref": "nexus/api/app.py:536",
+          "detail": "except Exception: continue"
+        }
+      ],
+      "impact": "Users receive an apparently successful but empty report; silent data loss and false confidence.",
+      "acceptance_check": "tests/nexus/test_report_errors.py: provider failure returns 502; unknown failure returns 500.",
+      "fix_commit": null,
+      "verified_by": null,
+      "notes": "Fail the request; partial reports can be designed separately with an explicit error field."
+    },
+    {
+      "id": "SCI-001",
+      "title": "Reverse-strand ORF coordinates are reported in reverse-complement space",
+      "category": "science",
+      "severity": "high",
+      "status": "open",
+      "module": "biokit/orf/finder.py",
+      "description": "Minus-strand ORFs are scanned on the reverse complement and the RC indices are stored as start/end without mapping back to the input sequence.",
+      "evidence": [
+        {
+          "kind": "reproduction",
+          "ref": "audit/repro/phase1_evidence.py",
+          "detail": "Sequence AAAAA + RC(ATGAAATAG) + CC produced minus ORF start=2,end=11; forward interval is start=5,end=14."
+        },
+        {
+          "kind": "file",
+          "ref": "biokit/orf/finder.py:37",
+          "detail": "RC is scanned and coordinates are not transformed."
+        }
+      ],
+      "impact": "Genome browsers, annotations, and variant overlap use wrong intervals; off-by-strand errors are silent.",
+      "acceptance_check": "tests/unit/test_orf.py: minus ORF start/end equal the forward interval; nucleotide sequence remains gene-oriented.",
+      "fix_commit": null,
+      "verified_by": null,
+      "notes": "Frame numbering remains relative to the scanned strand; documented."
+    },
+    {
+      "id": "SCI-002",
+      "title": "RMSD and Kabsch pair atoms by iteration order",
+      "category": "science",
+      "severity": "high",
+      "status": "open",
+      "module": "biokit/structural/distances.py, biokit/structural/loader.py",
+      "description": "Atom lists are filtered only by atom name, then zipped positionally. Reordered files or different chain/residue composition produce meaningless RMSD; no identity check exists.",
+      "evidence": [
+        {
+          "kind": "reproduction",
+          "ref": "audit/repro/phase1_evidence.py",
+          "detail": "Same four CA atoms in reversed file order: rmsd=8.013738, kabsch_rmsd=0.928636, expected 0."
+        },
+        {
+          "kind": "file",
+          "ref": "biokit/structural/distances.py:28",
+          "detail": "Positional list comparison with only atom_name filtering."
+        }
+      ],
+      "impact": "Structural similarity and superposition results are wrong whenever atom order differs, a common occurrence across PDB files.",
+      "acceptance_check": "tests/unit/test_structural.py: reversed identical atoms yield 0; mismatched identities raise StructuralError.",
+      "fix_commit": null,
+      "verified_by": null,
+      "notes": "AtomInfo gains model_id and insertion_code for a complete identity key."
+    },
+    {
+      "id": "SCI-003",
+      "title": "Nearest-neighbour Tm is 9–12 °C below the SantaLucia 1998 reference",
+      "category": "science",
+      "severity": "high",
+      "status": "open",
+      "module": "biokit/primer/melting_temp.py",
+      "description": "The implementation mixes general initiation (0.2/-5.7) with per-terminal -1.4 entropy penalties, uses a GC/CG entropy of -24.8 instead of -24.4, and applies a Tm-level 16.6·log10[Na+] correction instead of the SantaLucia 1998 entropy salt correction.",
+      "evidence": [
+        {
+          "kind": "reproduction",
+          "ref": "audit/repro/phase1_evidence.py",
+          "detail": "GTAAAACGACGGCCAGT: BioKit 42.677 vs Biopython 51.674; ATGCGTACGTACGTAT 35.522 vs 46.222; GCGCGCGCGCGC 50.272 vs 61.897."
+        },
+        {
+          "kind": "file",
+          "ref": "biokit/primer/melting_temp.py:45",
+          "detail": "Initiation constants and salt correction described above."
+        }
+      ],
+      "impact": "Primer design chooses wrong annealing temperatures; experimental failure and non-reproducible protocols.",
+      "acceptance_check": "tests/unit/test_primer.py: differential to Biopython DNA_NN3/saltcorr=5 is <=0.02 °C.",
+      "fix_commit": null,
+      "verified_by": null,
+      "notes": "Reference: Biopython 1.88 MeltingTemp.Tm_NN(DNA_NN3, saltcorr=5)."
+    },
+    {
+      "id": "SCI-004",
+      "title": "Weir-Cockerham F_ST uses only the first sorted allele",
+      "category": "science",
+      "severity": "high",
+      "status": "open",
+      "module": "biokit/popgen/stats.py",
+      "description": "The F_ST implementation selects alleles[0] and computes variance components for that allele only. For multiallelic loci the result is not the locus F_ST and changes under allele renaming.",
+      "evidence": [
+        {
+          "kind": "reproduction",
+          "ref": "audit/repro/phase1_evidence.py",
+          "detail": "Swapping labels A<->a changed F_ST from 0.7777777777777779 to 0.4444444444444444."
+        },
+        {
+          "kind": "file",
+          "ref": "biokit/popgen/stats.py:81",
+          "detail": "a = alleles[0]"
+        }
+      ],
+      "impact": "Population differentiation estimates depend on arbitrary label ordering, invalidating selection and structure analyses.",
+      "acceptance_check": "tests/unit/test_popgen.py: label invariance; independent multi-allele formula agreement; biallelic regression unchanged.",
+      "fix_commit": null,
+      "verified_by": null,
+      "notes": "Per-allele heterozygosity must count heterozygotes carrying that allele."
+    },
+    {
+      "id": "COMPAT-001",
+      "title": "Python 3.10 is claimed but enum.StrEnum requires 3.11",
+      "category": "compatibility",
+      "severity": "medium",
+      "status": "open",
+      "module": "nexus/fusion/entity_type.py, nexus/knowledge/router.py, pyproject.toml",
+      "description": "requires-python and classifiers claim 3.10 support, but both modules import enum.StrEnum, which does not exist on 3.10. Mypy reports this as six errors.",
+      "evidence": [
+        {
+          "kind": "file",
+          "ref": "nexus/fusion/entity_type.py:3",
+          "detail": "from enum import StrEnum"
+        },
+        {
+          "kind": "file",
+          "ref": "nexus/knowledge/router.py:6",
+          "detail": "from enum import StrEnum"
+        },
+        {
+          "kind": "scan",
+          "ref": "audit/baseline/mypy-clean-venv312.txt",
+          "detail": "Module enum has no attribute StrEnum under python_version=3.10."
+        }
+      ],
+      "impact": "Import failure on a supported Python version.",
+      "acceptance_check": "mypy with python_version=3.10 exits 0; a subprocess import check documents 3.10-compatible enum definitions.",
+      "fix_commit": null,
+      "verified_by": null,
+      "notes": "Preserve str(enum) == value semantics."
+    },
+    {
+      "id": "LINT-001",
+      "title": "Ruff gate fails",
+      "category": "maintainability",
+      "severity": "low",
+      "status": "open",
+      "module": "pyproject.toml, nexus/*, tests/*",
+      "description": "ruff check . reports 155 errors. Most are import sorting and unused imports; vendored .agents and audit evidence scripts are scanned unintentionally.",
+      "evidence": [
+        {
+          "kind": "scan",
+          "ref": "audit/baseline/ruff-clean-venv312.txt",
+          "detail": "155 errors, exit 1."
+        }
+      ],
+      "impact": "Lint cannot be used as a merge gate; real findings are buried in noise.",
+      "acceptance_check": "ruff check . exits 0.",
+      "fix_commit": null,
+      "verified_by": null,
+      "notes": "Exclude vendored .agents and audit evidence; fix project code."
+    },
+    {
+      "id": "TYPE-001",
+      "title": "Strict mypy gate fails",
+      "category": "maintainability",
+      "severity": "medium",
+      "status": "open",
+      "module": "nexus/*",
+      "description": "mypy reports 54 errors in 17 files, including missing annotations, incompatible assignments, and the StrEnum compatibility issue.",
+      "evidence": [
+        {
+          "kind": "scan",
+          "ref": "audit/baseline/mypy-clean-venv312.txt",
+          "detail": "54 errors, exit 1."
+        }
+      ],
+      "impact": "Type regressions are not gated; some errors correspond to real runtime ambiguities (ensembl response shape, graph query).",
+      "acceptance_check": "mypy nexus bridge biokit exits 0.",
+      "fix_commit": null,
+      "verified_by": null,
+      "notes": "No blanket ignores; fix types."
+    },
+    {
+      "id": "CLAIM-001",
+      "title": "README/CHANGELOG/project metadata disagree with measured state",
+      "category": "claims",
+      "severity": "low",
+      "status": "open",
+      "module": "README.md, CHANGELOG.md, pyproject.toml",
+      "description": "README badge says 358 tests/75%; measured 360/75.80%. CHANGELOG says 275 tests/72%. Project URLs and clone URL use BioNexus.git while the remote is BioNexus-Flagship.git.",
+      "evidence": [
+        {
+          "kind": "file",
+          "ref": "README.md:5",
+          "detail": "tests-358 and coverage-75% badges."
+        },
+        {
+          "kind": "file",
+          "ref": "pyproject.toml:109",
+          "detail": "Homepage/Repository point at BioNexus, not BioNexus-Flagship."
+        },
+        {
+          "kind": "command",
+          "ref": "git remote -v",
+          "detail": "origin https://github.com/227182038-rgb/BioNexus-Flagship.git"
+        }
+      ],
+      "impact": "Users and funders receive inaccurate quality and location information.",
+      "acceptance_check": "Counts match final suite output; URLs match remote; CHANGELOG historical entry labeled with its measurement date.",
+      "fix_commit": null,
+      "verified_by": null,
+      "notes": "Badge count updated only after the final test run."
+    },
+    {
+      "id": "DOC-001",
+      "title": "Documented commands and examples do not work as written",
+      "category": "docs",
+      "severity": "low",
+      "status": "open",
+      "module": "docs/nexus/quickstart.md, docs/nexus/rest_api.md, README.md",
+      "description": "Docs advertise 'nexus serve', 'nexus index/search/report', which the installed nexus CLI does not provide. The REST example calls set_nexus(Nexus(...)) without registering BioKit programs, so /api/biokit returns 404.",
+      "evidence": [
+        {
+          "kind": "command",
+          "ref": "python -m nexus.cli.main --help",
+          "detail": "Only the 'analyze' command is registered."
+        },
+        {
+          "kind": "reproduction",
+          "ref": "audit/repro/phase1_evidence.py",
+          "detail": "Nexus without bridge.quickstart has no BioKit programs."
+        }
+      ],
+      "impact": "New users cannot reproduce the advertised workflow.",
+      "acceptance_check": "Every documented command is executed; executable commands are replaced with working uvicorn/bionexus equivalents; /api/biokit example uses bridge.quickstart.",
+      "fix_commit": null,
+      "verified_by": null,
+      "notes": "Prefer fixing docs over adding new CLI features."
+    },
+    {
+      "id": "CLAIM-002",
+      "title": "Production/Stable classifier lacks operational evidence",
+      "category": "claims",
+      "severity": "medium",
+      "status": "needs_human",
+      "module": "pyproject.toml",
+      "description": "The package declares Development Status 5 - Production/Stable. The repository contains no deployment topology, load test, monitoring/alerting, backup/restore, incident response, or supported-version evidence.",
+      "evidence": [
+        {
+          "kind": "file",
+          "ref": "pyproject.toml:36",
+          "detail": "Development Status :: 5 - Production/Stable"
+        },
+        {
+          "kind": "file",
+          "ref": "SECURITY.md:3",
+          "detail": "Security policy says active development and latest main only."
+        }
+      ],
+      "impact": "Downstream users may deploy without the operational maturity the classifier implies.",
+      "acceptance_check": "Owner supplies operational evidence or downgrades the classifier to Beta.",
+      "fix_commit": null,
+      "verified_by": null,
+      "notes": "Not changed autonomously because it is a product-positioning decision."
+    },
+    {
+      "id": "CLAIM-003",
+      "title": "Module/program counts and completeness claims exceed measured coverage",
+      "category": "claims",
+      "severity": "medium",
+      "status": "open",
+      "module": "README.md, docs",
+      "description": "README says 30 modules across 22 subpackages / 22+ programs / 23 subpackages. Program count is 23 and directory count is 23, but module completeness varies; the count is measured, while 'production-grade' implications are not.",
+      "evidence": [
+        {
+          "kind": "command",
+          "ref": "bridge.quickstart().biokit.list_programs()",
+          "detail": "23 programs."
+        },
+        {
+          "kind": "file",
+          "ref": "README.md:39",
+          "detail": "30 modules across 22 subpackages."
+        }
+      ],
+      "impact": "Users overestimate implemented surface area.",
+      "acceptance_check": "EVALUATION.md classifies each subpackage; README uses measured counts and avoids unqualified completeness language.",
+      "fix_commit": null,
+      "verified_by": null,
+      "notes": "Combine with CLAIM-001 edits."
+    }
+  ],
+  "modules": [],
+  "claims": [],
+  "scientific_validation": [],
+  "security_scans": [],
+  "verification": {
+    "status": "not_started",
+    "auditor": ".claude/agents/final-auditor.md",
+    "acceptance": "audit/acceptance.json",
+    "result": "audit/verification/RESULT.md",
+    "rounds": 0,
+    "max_rounds": 3
+  },
+  "dimensions": [
+    {
+      "id": "D1",
+      "name": "Build and install reproducibility",
+      "score": null,
+      "gates": [],
+      "rationale": "Clean Python 3.12 venv install and baseline suite succeeded; record after fixes."
+    },
+    {
+      "id": "D2",
+      "name": "Test suite health and coverage",
+      "score": null,
+      "gates": [],
+      "rationale": "Baseline 360 passed, 75.80% coverage."
+    },
+    {
+      "id": "D3",
+      "name": "Static analysis (lint, types)",
+      "score": null,
+      "gates": ["LINT-001", "TYPE-001"],
+      "rationale": "Both gates fail at baseline."
+    },
+    {
+      "id": "D4",
+      "name": "Security",
+      "score": null,
+      "gates": ["SEC-001", "SEC-002", "SEC-003", "SEC-004", "SEC-005"],
+      "rationale": "Open Critical caps security at 4."
+    },
+    {
+      "id": "D5",
+      "name": "Scientific correctness",
+      "score": null,
+      "gates": ["SCI-001", "SCI-002", "SCI-003", "SCI-004"],
+      "rationale": "Four High-severity scientific defects at baseline."
+    },
+    {
+      "id": "D6",
+      "name": "API reliability",
+      "score": null,
+      "gates": ["API-001", "SEC-004"],
+      "rationale": "Silent report failures and unbounded inputs."
+    },
+    {
+      "id": "D7",
+      "name": "Claims and documentation accuracy",
+      "score": null,
+      "gates": ["CLAIM-001", "CLAIM-002", "CLAIM-003", "DOC-001"],
+      "rationale": "Multiple inaccurate claims; one needs human."
+    },
+    {
+      "id": "D8",
+      "name": "AI-agent reliability",
+      "score": null,
+      "gates": [],
+      "rationale": "Evaluate deterministic scaffolding and eval harness; live model quality needs human."
+    },
+    {
+      "id": "D9",
+      "name": "Operational readiness",
+      "score": null,
+      "gates": ["CLAIM-002"],
+      "rationale": "No deployment/load/monitoring evidence."
+    }
+  ],
+  "human_review": [
+    {
+      "id": "HR-001",
+      "topic": "Production/Stable classifier and operational readiness",
+      "finding": "CLAIM-002",
+      "why": "Requires owner evidence (deployment, load, monitoring, incident response) or a product decision to downgrade."
+    },
+    {
+      "id": "HR-002",
+      "topic": "Live LLM/provider evaluation",
+      "finding": "D8",
+      "why": "Default audit is offline CPU-only; no paid/live model calls were made."
+    }
+  ],
+  "reproduction": [
+    "cd D:\\BioNexus-Flagship\\bionexus",
+    "D:\\bnx-audit-venv312\\Scripts\\python.exe -m pytest",
+    "D:\\bnx-audit-venv312\\Scripts\\python.exe -m ruff check .",
+    "D:\\bnx-audit-venv312\\Scripts\\python.exe -m mypy nexus bridge biokit",
+    "D:\\bnx-audit-venv312\\Scripts\\python.exe audit\\repro\\phase1_evidence.py",
+    "D:\\bnx-audit-venv312\\Scripts\\python.exe -m pip_audit"
+  ]
+}
