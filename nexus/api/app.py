@@ -35,6 +35,7 @@ from nexus.core.exceptions import (
 from nexus.core.logging import get_correlation_id, set_correlation_id
 from nexus.application.app import BioNexus
 from nexus.api.analysis_store import AnalysisStore
+from nexus.api.input_paths import sanitize_biokit_inputs
 from nexus.graph.edge import EdgeType
 from nexus.api.bionexus_models import (
     BioNexusAnalyzeRequest,
@@ -514,7 +515,8 @@ def search(q: str, limit: int = 5) -> SearchResponse:
 def run_biokit(req: BiokitRequest) -> BiokitResponse:
     nx = get_nexus()
     try:
-        output = nx.run_biokit(req.program, req.inputs)
+        inputs = sanitize_biokit_inputs(req.program, req.inputs)
+        output = nx.run_biokit(req.program, inputs)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=f"BioKit program not found: {req.program}") from exc
     except (ProviderError, KnowledgeError, BioNexusValidationError, ConfigurationError):
