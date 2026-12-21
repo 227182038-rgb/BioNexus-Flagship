@@ -26,8 +26,16 @@ The Prime Directive is enforced at this boundary:
 from __future__ import annotations
 
 import abc
+import functools
 import hashlib
+import json
+import os
+import platform
+import shutil
+import subprocess
 import time
+from importlib import metadata as importlib_metadata
+from pathlib import Path
 from typing import Any, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -39,6 +47,10 @@ from nexus.core.types import Evidence, EvidenceClass
 
 class DeterministicBoundaryViolation(Exception):
     """Raised when an AI module attempts to modify deterministic BioKit output."""
+
+
+class ProvenanceMismatchError(Exception):
+    """Raised when a replay does not reproduce the recorded provenance hashes."""
 
 
 class ResourceLimitError(ValidationError):
@@ -66,12 +78,130 @@ class BioKitProgram(Protocol):
     def run(self, inputs: dict[str, Any]) -> dict[str, Any]: ...
 
 
+def _canonical_json(value: Any) -> str:
+    """Canonical JSON used for provenance hashes (sorted keys, compact)."""
+    return json.dumps(value, sort_keys=True, default=str, separators=(",", ":"))
+
+
+def canonical_sha256(value: Any) -> str:
+    """SHA-256 of the canonical JSON encoding of ``value``."""
+    return hashlib.sha256(_canonical_json(value).encode("utf-8")).hexdigest()
+
+
+@functools.lru_cache(maxsize=1)
+def _git_commit() -> str:
+    """Best-effort git commit of the checkout, overridable for tests/deployments."""
+    override = os.environ.get("BIONEXUS_GIT_COMMIT")
+    if override:
+        return override
+    git = shutil.which("git")
+    if git is None:
+        return "unknown"
+    repo_root = Path(__file__).resolve().parents[2]
+    try:
+        # SECURITY: fixed argument list, resolved git executable, cwd=repo, timeout.
+        result = subprocess.run(  # noqa: S603
+            [git, "rev-parse", "HEAD"],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            timeout=2,
+            check=True,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+    commit = result.stdout.strip()
+    return commit or "unknown"
+
+
+def _package_versions() -> dict[str, str]:
+    """Installed versions of runtime packages relevant to BioKit results."""
+    versions: dict[str, str] = {}
+    for distribution in (
+        "bionexus-platform",
+        "biopython",
+        "numpy",
+        "scipy",
+        "pydantic",
+    ):
+        try:
+            versions[distribution] = importlib_metadata.version(distribution)
+        except importlib_metadata.PackageNotFoundError:
+            continue
+    return versions
+
+
+#: Default reference-data versions recorded in provenance manifests.
+DEFAULT_REFERENCE_DATA: dict[str, str] = {
+    "genetic_code": "NCBI standard table 1",
+    "substitution_matrices": "biokit built-in subsets (BLOSUM62, PAM30)",
+    "external_databases": "none (offline)",
+}
+
+
+class ProvenanceManifest(BaseModel):
+    """Deterministic provenance record for one BioKit invocation.
+
+    The manifest captures input/output SHA-256 digests, invocation parameters,
+    optional seed, runtime package/OS/Python versions, reference-data versions,
+    and the git commit. ``fingerprint`` hashes the manifest itself; it is
+    deterministic for a fixed environment and is checked by
+    :func:`replay_program`.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    schema_version: str = "1.0"
+    program: str
+    inputs_sha256: str
+    outputs_sha256: str
+    parameters: dict[str, Any]
+    seed: int | str | None = None
+    python_version: str
+    platform: str
+    packages: dict[str, str]
+    reference_data: dict[str, str]
+    git_commit: str
+
+    @property
+    def fingerprint(self) -> str:
+        """SHA-256 of the canonical manifest contents."""
+        return canonical_sha256(self.model_dump(mode="json"))
+
+
+def build_provenance_manifest(
+    program: str,
+    inputs: dict[str, Any],
+    outputs: dict[str, Any],
+    *,
+    seed: int | str | None = None,
+    reference_data: dict[str, str] | None = None,
+    git_commit: str | None = None,
+) -> ProvenanceManifest:
+    """Build a deterministic :class:`ProvenanceManifest` for an invocation."""
+    if seed is None:
+        seed = inputs.get("seed")
+    return ProvenanceManifest(
+        program=program,
+        inputs_sha256=canonical_sha256(inputs),
+        outputs_sha256=canonical_sha256(outputs),
+        parameters=json.loads(_canonical_json(inputs)),
+        seed=seed if isinstance(seed, (int, str)) else None,
+        python_version=platform.python_version(),
+        platform=platform.platform(),
+        packages=_package_versions(),
+        reference_data=dict(reference_data or DEFAULT_REFERENCE_DATA),
+        git_commit=git_commit or _git_commit(),
+    )
+
+
 class BioKitOutput(BaseModel):
     """Output of a BioKit program invocation.
 
     ``deterministic=True`` is fixed by construction. The output is
     content-addressed by ``fingerprint`` so it can be stored in the
-    Evidence Ledger without duplication.
+    Evidence Ledger without duplication. ``manifest`` records provenance for
+    replay when produced by :class:`InProcessBioKit`.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -91,6 +221,10 @@ class BioKitOutput(BaseModel):
         description="Optional hash of the execution environment (Docker image "
         "digest, Nix derivation hash, etc.).",
     )
+    manifest: ProvenanceManifest | None = Field(
+        default=None,
+        description="Provenance manifest (input/output SHA-256, versions, seed, git commit).",
+    )
 
     def as_evidence(self) -> Evidence:
         """Convert this BioKit output to an :class:`Evidence` record.
@@ -98,23 +232,23 @@ class BioKitOutput(BaseModel):
         The evidence class is :attr:`EvidenceClass.DETERMINISTIC`, which
         is the only class whose confidence does not decay over time.
         """
-        import json
-
         content = json.dumps(self.outputs, sort_keys=True, default=str)
+        source_uri = f"biokit://{self.program}/{self.inputs_fingerprint}"
+        metadata: dict[str, Any] = {
+            "program": self.program,
+            "inputs_fingerprint": self.inputs_fingerprint,
+            "output_fingerprint": self.fingerprint,
+            "environment_hash": self.environment_hash,
+        }
+        if self.manifest is not None:
+            metadata["manifest_fingerprint"] = self.manifest.fingerprint
         return Evidence(
             source_class=EvidenceClass.DETERMINISTIC,
-            source_uri=f"biokit://{self.program}/{self.inputs_fingerprint}",
+            source_uri=source_uri,
             content=content,
-            fingerprint=hashlib.sha256(
-                f"{self.source_uri if False else 'biokit://' + self.program + '/' + self.inputs_fingerprint}\x00{content}".encode()
-            ).hexdigest(),
+            fingerprint=hashlib.sha256(f"{source_uri}\x00{content}".encode()).hexdigest(),
             timestamp=self.timestamp,
-            metadata={
-                "program": self.program,
-                "inputs_fingerprint": self.inputs_fingerprint,
-                "output_fingerprint": self.fingerprint,
-                "environment_hash": self.environment_hash,
-            },
+            metadata=metadata,
         )
 
 
@@ -254,22 +388,71 @@ class InProcessBioKit(BioKit):
                 f"BioKit program {program!r} returned {type(outputs).__name__}, expected dict"
             )
         output_fp = _canonical_fingerprint(f"output::{program}::{inputs_fp}", outputs)
+        manifest = build_provenance_manifest(program, inputs, outputs)
         return BioKitOutput(
             program=program,
             inputs_fingerprint=inputs_fp,
             outputs=outputs,
             fingerprint=output_fp,
+            manifest=manifest,
         )
 
     def list_programs(self) -> list[str]:
         return sorted(self._programs.keys())
 
 
+def replay_program(
+    biokit: BioKit,
+    program: str,
+    inputs: dict[str, Any],
+    expected: BioKitOutput | ProvenanceManifest,
+    *,
+    require_identical_manifest: bool = True,
+) -> BioKitOutput:
+    """Re-run ``program`` and verify its inputs/outputs match ``expected``.
+
+    Raises :class:`ProvenanceMismatchError` when the program name, input
+    digest, output digest, or (with ``require_identical_manifest``) full
+    environment manifest differs. Returns the replayed :class:`BioKitOutput`.
+    """
+    manifest = expected.manifest if isinstance(expected, BioKitOutput) else expected
+    if manifest is None:
+        raise ProvenanceMismatchError("expected output has no provenance manifest")
+    if manifest.program != program:
+        raise ProvenanceMismatchError(
+            f"program mismatch: manifest has {manifest.program!r}, replay asked {program!r}"
+        )
+    actual_inputs_sha = canonical_sha256(inputs)
+    if manifest.inputs_sha256 != actual_inputs_sha:
+        raise ProvenanceMismatchError(
+            f"inputs_sha256 mismatch: manifest {manifest.inputs_sha256}, got {actual_inputs_sha}"
+        )
+    replayed = biokit.run(program, inputs)
+    actual_outputs_sha = canonical_sha256(replayed.outputs)
+    if manifest.outputs_sha256 != actual_outputs_sha:
+        raise ProvenanceMismatchError(
+            f"outputs_sha256 mismatch: manifest {manifest.outputs_sha256}, got {actual_outputs_sha}"
+        )
+    if require_identical_manifest:
+        replayed_manifest = replayed.manifest
+        if replayed_manifest is None or replayed_manifest.fingerprint != manifest.fingerprint:
+            raise ProvenanceMismatchError(
+                "manifest fingerprint mismatch (environment, versions, or git commit changed)"
+            )
+    return replayed
+
+
 __all__ = [
     "BioKit",
     "BioKitOutput",
     "BioKitProgram",
+    "DEFAULT_REFERENCE_DATA",
     "DeterministicBoundaryViolation",
     "InProcessBioKit",
+    "ProvenanceManifest",
+    "ProvenanceMismatchError",
     "ResourceLimitError",
+    "build_provenance_manifest",
+    "canonical_sha256",
+    "replay_program",
 ]
