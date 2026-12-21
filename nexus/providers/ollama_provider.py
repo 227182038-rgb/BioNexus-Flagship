@@ -10,6 +10,7 @@ from nexus.providers.base import (
     LLMResponse,
     ProviderError,
     ProviderNotAvailableError,
+    ProviderTimeoutError,
 )
 
 
@@ -58,6 +59,8 @@ class OllamaProvider(BaseLLMProvider):
                 options=options,
                 **kwargs,
             )
+        except TimeoutError as exc:
+            raise ProviderTimeoutError(f"Ollama request timed out: {exc}") from exc
         except Exception as exc:
             raise ProviderError(f"Ollama request failed: {exc}") from exc
 

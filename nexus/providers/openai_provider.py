@@ -13,8 +13,10 @@ from nexus.providers.base import (
     BaseLLMProvider,
     LLMMessage,
     LLMResponse,
+    ProviderAuthError,
     ProviderError,
     ProviderNotAvailableError,
+    ProviderTimeoutError,
 )
 
 
@@ -64,21 +66,28 @@ class OpenAIProvider(BaseLLMProvider):
                 timeout=timeout,
                 **kwargs,
             )
+        except TimeoutError as exc:
+            raise ProviderTimeoutError(f"OpenAI request timed out: {exc}") from exc
         except Exception as exc:
+            if getattr(exc, "status_code", None) in (401, 403):
+                raise ProviderAuthError(f"OpenAI authentication failed: {exc}") from exc
             raise ProviderError(f"OpenAI request failed: {exc}") from exc
 
-        choice = response.choices[0]
-        content = choice.message.content or ""
-        usage = response.usage
-        return LLMResponse(
-            content=content,
-            model=self.model,
-            provider=self.name,
-            prompt_tokens=usage.prompt_tokens if usage else 0,
-            completion_tokens=usage.completion_tokens if usage else 0,
-            finish_reason=choice.finish_reason,
-            raw=response.model_dump() if hasattr(response, "model_dump") else {},
-        )
+        try:
+            choice = response.choices[0]
+            content = choice.message.content or ""
+            usage = response.usage
+            return LLMResponse(
+                content=content,
+                model=self.model,
+                provider=self.name,
+                prompt_tokens=usage.prompt_tokens if usage else 0,
+                completion_tokens=usage.completion_tokens if usage else 0,
+                finish_reason=choice.finish_reason,
+                raw=response.model_dump() if hasattr(response, "model_dump") else {},
+            )
+        except (AttributeError, IndexError, KeyError, TypeError) as exc:
+            raise ProviderError(f"OpenAI returned a malformed response: {exc}") from exc
 
 
 __all__ = ["OpenAIProvider"]

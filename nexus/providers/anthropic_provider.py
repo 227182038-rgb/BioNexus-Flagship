@@ -8,8 +8,10 @@ from nexus.providers.base import (
     BaseLLMProvider,
     LLMMessage,
     LLMResponse,
+    ProviderAuthError,
     ProviderError,
     ProviderNotAvailableError,
+    ProviderTimeoutError,
     Role,
 )
 
@@ -79,20 +81,29 @@ class AnthropicProvider(BaseLLMProvider):
                 timeout=timeout,
                 **kwargs,
             )
+        except TimeoutError as exc:
+            raise ProviderTimeoutError(f"Anthropic request timed out: {exc}") from exc
         except Exception as exc:
+            if getattr(exc, "status_code", None) in (401, 403):
+                raise ProviderAuthError(f"Anthropic authentication failed: {exc}") from exc
             raise ProviderError(f"Anthropic request failed: {exc}") from exc
 
-        content = "".join(block.text for block in response.content if hasattr(block, "text"))
-        usage = response.usage
-        return LLMResponse(
-            content=content,
-            model=self.model,
-            provider=self.name,
-            prompt_tokens=usage.input_tokens if usage else 0,
-            completion_tokens=usage.output_tokens if usage else 0,
-            finish_reason=response.stop_reason,
-            raw=response.model_dump() if hasattr(response, "model_dump") else {},
-        )
+        try:
+            content = "".join(
+                block.text for block in response.content if hasattr(block, "text")
+            )
+            usage = response.usage
+            return LLMResponse(
+                content=content,
+                model=self.model,
+                provider=self.name,
+                prompt_tokens=usage.input_tokens if usage else 0,
+                completion_tokens=usage.output_tokens if usage else 0,
+                finish_reason=response.stop_reason,
+                raw=response.model_dump() if hasattr(response, "model_dump") else {},
+            )
+        except (AttributeError, KeyError, TypeError) as exc:
+            raise ProviderError(f"Anthropic returned a malformed response: {exc}") from exc
 
 
 __all__ = ["AnthropicProvider"]

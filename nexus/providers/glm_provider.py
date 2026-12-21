@@ -16,8 +16,10 @@ from nexus.providers.base import (
     BaseLLMProvider,
     LLMMessage,
     LLMResponse,
+    ProviderAuthError,
     ProviderError,
     ProviderNotAvailableError,
+    ProviderTimeoutError,
 )
 
 _DEFAULT_BASE_URL = "https://open.bigmodel.cn/api/paas/v4"
@@ -80,7 +82,13 @@ class GLMProvider(BaseLLMProvider):
                     response = client.post(url, json=payload, headers=headers)
             response.raise_for_status()
             data = response.json()
+        except httpx.TimeoutException as exc:
+            raise ProviderTimeoutError(f"GLM request timed out: {exc}") from exc
         except httpx.HTTPStatusError as exc:
+            if exc.response.status_code in (401, 403):
+                raise ProviderAuthError(
+                    f"GLM authentication failed: HTTP {exc.response.status_code}"
+                ) from exc
             raise ProviderError(
                 f"GLM request failed: HTTP {exc.response.status_code}"
             ) from exc

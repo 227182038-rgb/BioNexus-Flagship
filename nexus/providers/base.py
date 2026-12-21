@@ -153,6 +153,8 @@ class BaseLLMProvider(abc.ABC):
             )
         except ProviderError:
             raise
+        except TimeoutError as exc:
+            raise ProviderTimeoutError(f"{self.name} request timed out: {exc}") from exc
         except Exception as exc:
             raise ProviderError(f"{self.name} request failed: {exc}") from exc
         response.latency_ms = (time.time() - start) * 1000.0
@@ -178,6 +180,8 @@ class BaseLLMProvider(abc.ABC):
             )
         except ProviderError:
             raise
+        except TimeoutError as exc:
+            raise ProviderTimeoutError(f"{self.name} async request timed out: {exc}") from exc
         except Exception as exc:
             raise ProviderError(f"{self.name} async request failed: {exc}") from exc
         response.latency_ms = (time.time() - start) * 1000.0

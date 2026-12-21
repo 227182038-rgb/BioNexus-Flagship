@@ -27,7 +27,8 @@ from nexus.core.biokit import BioKit, InProcessBioKit
 from nexus.core.engine import Engine
 from nexus.core.orchestrator import Orchestrator
 from nexus.core.scheduler import Scheduler
-from nexus.core.types import Interpretation
+from nexus.core.types import Confidence, EvidenceClass, Interpretation
+from nexus.intelligence.safety import REFUSAL_MESSAGE, screen_dual_use
 from nexus.memory.conversation_memory import ConversationMemory
 from nexus.memory.research_memory import ResearchMemory
 from nexus.providers.base import LLMProvider
@@ -133,8 +134,22 @@ class Nexus:
             context: Optional context dict to pass to the agent.
 
         Returns:
-            An :class:`Interpretation` from the agent.
+            An :class:`Interpretation` from the agent, or a policy refusal when
+            the dual-use biosafety screen flags the request.
         """
+        decision = screen_dual_use(question)
+        if decision.blocked:
+            return Interpretation(
+                answer=REFUSAL_MESSAGE,
+                inference="Request refused by the dual-use biosafety screen.",
+                explanation=decision.reason,
+                confidence=Confidence(value=0.0, evidence_class=EvidenceClass.USER),
+                recommended_next_step=(
+                    "Consult your institutional biosafety committee for permissible "
+                    "alternatives."
+                ),
+                provider_model="policy/dual-use-screen",
+            )
         self.conversation_memory.add_user_turn(question)
         inv = self.orchestrator.invoke(agent, question, context=context)
         if inv.error is not None:

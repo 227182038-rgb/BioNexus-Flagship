@@ -16,6 +16,11 @@ from typing import Any
 
 from nexus.core.types import Interpretation
 from nexus.intelligence.base import IntelligenceModule
+from nexus.intelligence.grounding import (
+    check_citations,
+    check_grounding,
+    sanitize_untrusted_text,
+)
 
 EXPERIMENTAL = True
 EXPERIMENTAL_REASON = "contradiction detection is a substring heuristic"
@@ -44,8 +49,11 @@ class ValidationModule(IntelligenceModule):
     ) -> Interpretation:
         ctx = context or {}
         claim_statement = ctx.get("claim_statement", question)
-        retrieved_knowledge = ctx.get("retrieved_knowledge", [])
+        raw_knowledge = ctx.get("retrieved_knowledge", [])
         citations = ctx.get("citations", [])
+        retrieved_knowledge = [
+            sanitize_untrusted_text(str(k)).text for k in raw_knowledge
+        ]
 
         user_prompt = self._build_user_prompt(
             claim_statement=claim_statement,
@@ -74,11 +82,30 @@ class ValidationModule(IntelligenceModule):
             confidence_value = 0.4
             recommendation = "No supporting evidence retrieved; treat as undetermined."
 
+        grounding = check_grounding(
+            answer,
+            {"claim_statement": claim_statement, "retrieved_knowledge": retrieved_knowledge},
+        )
+        citation_report = check_citations(answer, citations or retrieved_knowledge)
+        explanation = "Contradictions are listed; confidence reflects validation strength."
+        if not grounding.grounded:
+            confidence_value *= 0.5
+            explanation += (
+                f" Grounding warning: untraceable values "
+                f"{grounding.ungrounded_numbers + grounding.ungrounded_sequences}."
+            )
+        if not citation_report.valid:
+            confidence_value *= 0.5
+            explanation += (
+                f" Citation warning: PMID(s) absent from retrieved evidence "
+                f"{citation_report.missing_pmids}."
+            )
+
         return self._make_interpretation(
             answer=answer,
             retrieved_knowledge=retrieved_knowledge,
             inference="Validation performed against retrieved literature and databases.",
-            explanation="Contradictions are listed; confidence reflects validation strength.",
+            explanation=explanation,
             contradictions=contradictions,
             recommended_next_step=recommendation,
             confidence_value=confidence_value,
