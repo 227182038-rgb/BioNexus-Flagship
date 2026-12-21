@@ -19,7 +19,7 @@ def test_canonicalize_single_entity() -> None:
     canonicalizer = EntityCanonicalizer()
     result = canonicalizer.canonicalize(entity)
 
-    assert result.canonical_id == "UNIPROT:P04637"
+    assert result.canonical_id == "uniprot:P04637"
     assert result.name == "TP53"
     assert "P53" in result.aliases
 
@@ -47,5 +47,5 @@ def test_canonicalize_many() -> None:
     merged = canonicalizer.canonicalize_many([e1, e2])
 
     assert len(merged) == 1
-    assert merged[0].canonical_id == "UNIPROT:P04637"
+    assert merged[0].canonical_id == "uniprot:P04637"
     assert "P53" in merged[0].aliases

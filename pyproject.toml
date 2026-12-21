@@ -177,7 +177,7 @@ docstring-code-format = true
 
 [tool.pytest.ini_options]
 minversion = "8.0"
-testpaths = ["tests"]
+testpaths = ["tests", "nexus/normalization/tests"]
 addopts = [
     "-ra",
     "--strict-markers",

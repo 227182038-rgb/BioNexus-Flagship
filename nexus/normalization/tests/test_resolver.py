@@ -26,7 +26,7 @@ def test_normalization_resolver_resolve() -> None:
     results = resolver.resolve([e1, e2])
     assert len(results) == 1
     entity = results[0]
-    assert entity.canonical_id == "UNIPROT:P04637"
+    assert entity.canonical_id == "uniprot:P04637"
     assert "P53" in entity.aliases
     assert "LFS1" in entity.aliases
     assert entity.confidence > 0.0
@@ -41,5 +41,5 @@ def test_normalization_resolver_normalize_single() -> None:
         name="TP53",
     )
     result = resolver.normalize(entity)
-    assert result.entity.canonical_id == "UNIPROT:P04637"
+    assert result.entity.canonical_id == "uniprot:P04637"
     assert result.confidence.overall > 0.0
