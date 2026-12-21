@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from nexus.fusion.models import BiomedicalEntity
 from nexus.fusion.resolver import EntityResolver
-from nexus.knowledge.base import KnowledgeClient, KnowledgeSource
+from nexus.knowledge.base import KnowledgeClient, KnowledgeRecord, KnowledgeSource
 from nexus.knowledge.router import (
     QueryIntent,
     QueryRoute,
@@ -55,7 +55,7 @@ class FusionEngine:
 
         route = self._router.route(query)
 
-        records = []
+        records: list[KnowledgeRecord] = []
 
         for plan in route.plans:
             client = self._clients.get(
@@ -133,10 +133,10 @@ class FusionEngine:
 
     async def _fetch_authoritative_structure_records(
         self,
-        records,
+        records: list[KnowledgeRecord],
         limit: int = 5,
         correlation_id: str | None = None,
-    ):
+    ) -> list[KnowledgeRecord]:
         """Fetch PDB structures referenced by authoritative UniProt records."""
         cid = correlation_id or get_correlation_id()
 
@@ -180,7 +180,7 @@ class FusionEngine:
             if len(identifiers) >= limit:
                 break
 
-        results = []
+        results: list[KnowledgeRecord] = []
 
         for pdb_id in identifiers:
             try:
@@ -213,7 +213,7 @@ class FusionEngine:
             identifier
         )
 
-        records = []
+        records: list[KnowledgeRecord] = []
 
         for plan in route.plans:
             client = self._clients.get(
@@ -263,7 +263,7 @@ class FusionEngine:
         self,
         client: KnowledgeClient,
         route: QueryRoute,
-    ):
+    ) -> KnowledgeRecord:
         """Fetch an exact identifier."""
         return await client.fetch(
             self._extract_identifier(

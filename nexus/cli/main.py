@@ -17,7 +17,7 @@ bionexus = BioNexus()
 @app.command()
 def analyze(
     query: str,
-):
+) -> None:
     """Analyze a biomedical query."""
 
     report = bionexus.analyze(query)

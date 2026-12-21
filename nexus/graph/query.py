@@ -50,11 +50,14 @@ class GraphQuery:
         relation: EdgeType,
     ) -> list[GraphNode]:
 
-        return [
-            self.graph.get_node(edge.target)
-            for edge in self.relations(node_id, relation)
-            if self.graph.get_node(edge.target) is not None
-        ]
+        nodes: list[GraphNode] = []
+
+        for edge in self.relations(node_id, relation):
+            node = self.graph.get_node(edge.target)
+            if node is not None:
+                nodes.append(node)
+
+        return nodes
 
     def exists(self, node_id: str) -> bool:
         return self.graph.has_node(node_id)

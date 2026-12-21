@@ -171,15 +171,19 @@ class EnsemblClient(KnowledgeClient):
                 },
             )
 
-            data = response.json()
+            xrefs = response.json()
 
         except Exception:
             return []
 
+        if not isinstance(xrefs, list):
+            return []
+
         ids = [
             str(item["id"])
-            for item in data
-            if item.get("type") == "gene"
+            for item in xrefs
+            if isinstance(item, dict)
+            and item.get("type") == "gene"
             and item.get("id")
         ]
 

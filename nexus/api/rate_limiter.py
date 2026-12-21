@@ -86,7 +86,7 @@ class RateLimiter:
                 # Existing window — increment in place.  Eviction never runs
                 # on this path, so a caller cannot reset its own throttle by
                 # triggering the identity cap.
-                bucket[1] += 1  # type: ignore[operator]
+                bucket[1] += 1
                 if bucket[1] <= self._max_requests:
                     return True, 0
                 retry_after = int(self._window_seconds - (now - bucket[0])) + 1

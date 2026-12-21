@@ -15,11 +15,12 @@ Endpoints:
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from typing import Annotated, Any
 import logging
 import uuid
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
 
@@ -141,7 +142,10 @@ def set_rate_limiter(limiter: RateLimiter | None) -> None:
 
 
 @app.middleware("http")
-async def security_headers_and_auth_middleware(request: Request, call_next):
+async def security_headers_and_auth_middleware(
+    request: Request,
+    call_next: Callable[[Request], Awaitable[Response]],
+) -> Response:
     # Correlation ID handling
     cid = request.headers.get("x-correlation-id") or uuid.uuid4().hex[:12]
     set_correlation_id(cid)

@@ -67,6 +67,8 @@ def parse_blast_xml(path: str | Path) -> list[BlastRecord]:
     except (ParseError, DefusedXmlException) as exc:
         raise InvalidFormatError(f"invalid BLAST XML: {exc}") from exc
     root = tree.getroot()
+    if root is None:
+        raise InvalidFormatError("invalid BLAST XML: missing root element")
     records: list[BlastRecord] = []
     for iteration in root.findall(".//Iteration"):
         query_def = (iteration.findtext("Iteration_query-def") or "").strip()

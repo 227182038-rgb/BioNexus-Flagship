@@ -14,7 +14,11 @@ from dataclasses import replace
 from nexus.fusion.models import BiomedicalEntity, Evidence
 
 from .aliases import AliasResolver
-from .identifier import IdentifierNamespace, IdentifierNormalizer
+from .identifier import (
+    IdentifierNamespace,
+    IdentifierNormalizer,
+    NormalizedIdentifier,
+)
 
 
 class CanonicalizationError(ValueError):
@@ -120,7 +124,10 @@ class EntityCanonicalizer:
 
         return target
 
-    def _normalize_identity(self, entity: BiomedicalEntity):
+    def _normalize_identity(
+        self,
+        entity: BiomedicalEntity,
+    ) -> NormalizedIdentifier | None:
         """Normalize the strongest available entity identifier."""
         candidates: list[str] = []
 

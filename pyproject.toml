@@ -98,6 +98,7 @@ dev = [
     "hypothesis>=6.100",
     "ruff>=0.5",
     "mypy>=1.10",
+    "types-defusedxml>=0.7",
     "pre-commit>=3.7",
 ]
 all = ["bionexus-platform[ml,viz,openai,anthropic,gemini,glm,ollama,local-embeddings,web,docs,dev]"]
