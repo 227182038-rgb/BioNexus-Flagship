@@ -26,7 +26,7 @@ class EntityType(str, Enum):
         return format(self.value, format_spec)
 
     @classmethod
-    def from_string(cls, value: str) -> "EntityType":
+    def from_string(cls, value: str) -> EntityType:
         value = value.strip().lower()
 
         for member in cls:

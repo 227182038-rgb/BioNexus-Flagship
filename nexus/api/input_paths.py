@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from biokit.constants import FASTA_EXTENSIONS
+
 from nexus.core.config import config
 from nexus.core.exceptions import ValidationError
 

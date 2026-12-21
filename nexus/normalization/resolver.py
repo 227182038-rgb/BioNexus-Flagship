@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from nexus.core.logging import get_correlation_id, get_logger, set_correlation_id
 from nexus.fusion.models import BiomedicalEntity
-from nexus.core.logging import get_logger, get_correlation_id, set_correlation_id
 
 from .aliases import AliasResolver
 from .canonicalizer import EntityCanonicalizer

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
-
 from nexus.api.app import app, set_nexus
 from nexus.core.config import config
 from nexus.providers.dummy import DummyProvider

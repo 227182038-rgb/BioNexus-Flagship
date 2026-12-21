@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from biokit.blast import parse_blast_xml
 from biokit.exceptions import InvalidFormatError
 from nexus.core.exceptions import PubMedError

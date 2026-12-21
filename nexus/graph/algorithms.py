@@ -90,7 +90,7 @@ class GraphAlgorithms:
             for neighbor in self.graph.neighbors(node):
                 if neighbor.id not in visited:
                     visited.add(neighbor.id)
-                    queue.append(path + [neighbor.id])
+                    queue.append([*path, neighbor.id])
 
         return []
 

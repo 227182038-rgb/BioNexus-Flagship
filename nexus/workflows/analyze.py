@@ -2,25 +2,25 @@
 
 from __future__ import annotations
 
+from nexus.core.logging import get_correlation_id, get_logger, set_correlation_id
 from nexus.fusion.engine import FusionEngine
 from nexus.fusion.models import BiomedicalEntity
 from nexus.fusion.subject import SubjectResolver
 from nexus.graph.builder import GraphBuilder
 from nexus.graph.edge import EdgeType
+from nexus.knowledge.ensembl import EnsemblClient
+from nexus.knowledge.go import GOClient
 from nexus.knowledge.ncbi import NCBIClient
+from nexus.knowledge.pdb import PDBClient
 from nexus.knowledge.pubmed import PubMedClient
 from nexus.knowledge.uniprot import UniProtClient
-from nexus.knowledge.pdb import PDBClient
-from nexus.knowledge.go import GOClient
-from nexus.knowledge.ensembl import EnsemblClient
+from nexus.pipeline.context import ScientificAnalysisContext
+from nexus.pipeline.report import ScientificReport
 from nexus.reasoning.engine import ReasoningEngine
 from nexus.reasoning.evidence import EvidenceManager
 from nexus.reasoning.evidence_bridge import (
     populate_subject_evidence,
 )
-from nexus.pipeline.context import ScientificAnalysisContext
-from nexus.pipeline.report import ScientificReport
-from nexus.core.logging import get_logger, get_correlation_id, set_correlation_id
 
 from .workflow import Workflow
 

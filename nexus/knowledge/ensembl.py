@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from typing import Any
 
+from nexus.core.exceptions import EnsemblError
 from nexus.knowledge.base import (
     KnowledgeClient,
     KnowledgeError,
     KnowledgeRecord,
     KnowledgeSource,
 )
-from nexus.core.exceptions import EnsemblError
 
 
 class EnsemblClient(KnowledgeClient):
@@ -158,7 +158,7 @@ class EnsemblClient(KnowledgeClient):
                 except KnowledgeError:
                     pass
 
-        except Exception:
+        except Exception:  # noqa: S110 - the xrefs fallback below handles failures
             pass
 
         # Fallback: xrefs endpoint with the symbol in the URL path.

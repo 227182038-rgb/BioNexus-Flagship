@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from nexus.fusion.models import BiomedicalEntity, Evidence as FusionEvidence
+from nexus.core.logging import get_logger
+from nexus.fusion.models import BiomedicalEntity
+from nexus.fusion.models import Evidence as FusionEvidence
 from nexus.graph.edge import GraphEdge
 from nexus.graph.graph import KnowledgeGraph
 from nexus.reasoning.evidence import Evidence, EvidenceManager
-from nexus.core.logging import get_logger, get_correlation_id, set_correlation_id
 
 _logger = get_logger("evidence_bridge")
 

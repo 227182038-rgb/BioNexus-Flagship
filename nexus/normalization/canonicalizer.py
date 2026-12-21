@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from nexus.fusion.models import BiomedicalEntity, Evidence
+from nexus.fusion.models import BiomedicalEntity
 
 from .aliases import AliasResolver
 from .identifier import (

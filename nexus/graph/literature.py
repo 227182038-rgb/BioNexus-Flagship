@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import re
+from dataclasses import dataclass
 
+from nexus.core.logging import get_correlation_id, get_logger, set_correlation_id
 from nexus.fusion.models import BiomedicalEntity
-from nexus.core.logging import get_logger, get_correlation_id, set_correlation_id
 
 from .edge import EdgeType
 
@@ -153,7 +153,6 @@ class LiteratureLinker:
 
         exact_title = False
         mesh_match = False
-        p53_mesh = False
 
         for term in terms:
             if term and term in title:
@@ -205,10 +204,7 @@ class LiteratureLinker:
             tier = "A_direct"
             score += 0.05
 
-        elif subject_mesh:
-            tier = "B_strong_context"
-
-        elif exact_title:
+        elif subject_mesh or exact_title:
             tier = "B_strong_context"
 
         elif mesh_match:

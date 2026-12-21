@@ -17,8 +17,8 @@ from typing import Any
 
 import httpx
 
-from nexus.rag.indexing import Document
 from nexus.core.exceptions import KnowledgeError
+from nexus.rag.indexing import Document
 
 
 class KnowledgeSource(str, Enum):

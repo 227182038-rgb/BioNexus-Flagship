@@ -7,8 +7,8 @@ from xml.etree.ElementTree import ParseError
 from defusedxml import ElementTree as DefusedET
 from defusedxml.common import DefusedXmlException
 
-from nexus.knowledge.base import KnowledgeClient, KnowledgeError, KnowledgeRecord, KnowledgeSource
 from nexus.core.exceptions import PubMedError
+from nexus.knowledge.base import KnowledgeClient, KnowledgeRecord, KnowledgeSource
 
 
 class PubMedClient(KnowledgeClient):

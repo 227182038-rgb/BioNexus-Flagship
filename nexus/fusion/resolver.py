@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Any
 
-from nexus.fusion.models import BiomedicalEntity, Evidence
 from nexus.fusion.entity_type import EntityType
+from nexus.fusion.models import BiomedicalEntity, Evidence
 from nexus.knowledge.base import KnowledgeRecord, KnowledgeSource
 
 

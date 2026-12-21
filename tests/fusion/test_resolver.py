@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from nexus.fusion.models import BiomedicalEntity
 from nexus.fusion.resolver import EntityResolver
 from nexus.knowledge.base import KnowledgeRecord, KnowledgeSource
 

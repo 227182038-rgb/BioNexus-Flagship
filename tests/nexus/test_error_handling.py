@@ -2,22 +2,24 @@
 
 from __future__ import annotations
 
-import pytest
 from unittest.mock import MagicMock
-from fastapi.testclient import TestClient
 
+import pytest
+from fastapi.testclient import TestClient
 from nexus.api.app import app, set_nexus
 from nexus.core.exceptions import (
     BioNexusError,
-    KnowledgeError,
-    PubMedError,
-    UniProtError,
-    PDBError,
+    ConfigurationError,
     EnsemblError,
     GOError,
+    KnowledgeError,
     NCBIError,
+    PDBError,
+    PubMedError,
+    UniProtError,
+)
+from nexus.core.exceptions import (
     ValidationError as BioNexusValidationError,
-    ConfigurationError,
 )
 from nexus.providers.base import ProviderError, ProviderTimeoutError
 from nexus.sdk import Nexus

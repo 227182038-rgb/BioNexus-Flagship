@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from nexus.core.logging import get_correlation_id, get_logger, set_correlation_id
 from nexus.fusion.models import BiomedicalEntity
 from nexus.normalization.identifier import (
     IdentifierNamespace,
@@ -13,7 +14,6 @@ from .graph import KnowledgeGraph
 from .literature import LiteratureLinker
 from .node import GraphNode
 from .relationships import RelationshipResolver
-from nexus.core.logging import get_logger, get_correlation_id, set_correlation_id
 
 
 class GraphBuilder:

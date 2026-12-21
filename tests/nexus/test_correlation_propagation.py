@@ -4,21 +4,19 @@ from __future__ import annotations
 
 import logging
 from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
 from fastapi.testclient import TestClient
-
 from nexus.api.app import app, set_bionexus
 from nexus.application.app import BioNexus
 from nexus.core.logging import (
-    get_correlation_id,
-    set_correlation_id,
-    get_logger,
     CorrelationIdFilter,
+    get_correlation_id,
+    get_logger,
+    set_correlation_id,
 )
 from nexus.fusion.engine import FusionEngine
 from nexus.graph.builder import GraphBuilder
-from nexus.normalization.resolver import NormalizationResolver
-from nexus.pipeline.context import ScientificAnalysisContext
 from nexus.reasoning.engine import ReasoningEngine
 from nexus.workflows.analyze import AnalyzeBiomedicalEntityWorkflow
 

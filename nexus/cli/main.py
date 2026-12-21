@@ -6,7 +6,6 @@ import typer
 
 from nexus.application.app import BioNexus
 
-
 app = typer.Typer(
     help="BioNexus Scientific Research Platform"
 )

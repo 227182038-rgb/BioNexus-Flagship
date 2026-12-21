@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from nexus.core.logging import get_correlation_id, get_logger, set_correlation_id
 from nexus.fusion.models import BiomedicalEntity
 from nexus.fusion.resolver import EntityResolver
 from nexus.knowledge.base import KnowledgeClient, KnowledgeRecord, KnowledgeSource
@@ -11,7 +12,6 @@ from nexus.knowledge.router import (
     QueryRouter,
 )
 from nexus.normalization.resolver import NormalizationResolver
-from nexus.core.logging import get_logger, get_correlation_id, set_correlation_id
 
 
 class FusionEngine:

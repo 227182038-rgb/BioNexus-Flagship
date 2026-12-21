@@ -5,9 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
-
 from bridge import quickstart
+from fastapi.testclient import TestClient
 from nexus.api.app import app, set_nexus
 from nexus.core.config import config
 from nexus.providers.dummy import DummyProvider

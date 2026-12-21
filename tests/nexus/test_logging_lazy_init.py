@@ -12,7 +12,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from nexus.core import logging as bn_logging
 from nexus.core.config import config
 from nexus.core.logging import get_logger

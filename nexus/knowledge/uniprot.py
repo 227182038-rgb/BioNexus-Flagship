@@ -4,13 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
+from nexus.core.exceptions import UniProtError
 from nexus.knowledge.base import (
     KnowledgeClient,
-    KnowledgeError,
     KnowledgeRecord,
     KnowledgeSource,
 )
-from nexus.core.exceptions import UniProtError
 
 
 class UniProtClient(KnowledgeClient):

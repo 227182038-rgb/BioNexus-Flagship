@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from nexus.knowledge.base import KnowledgeClient, KnowledgeError, KnowledgeRecord, KnowledgeSource
 from nexus.core.exceptions import PDBError
+from nexus.knowledge.base import KnowledgeClient, KnowledgeError, KnowledgeRecord, KnowledgeSource
 
 
 class PDBClient(KnowledgeClient):

@@ -15,47 +15,52 @@ Endpoints:
 
 from __future__ import annotations
 
+import hmac
+import logging
+import threading
+import uuid
 from collections.abc import Awaitable, Callable
 from typing import Annotated, Any
-import logging
-import uuid
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
 
-from nexus.providers.dummy import DummyProvider
-from nexus.sdk import Nexus
-from nexus.web.templates import HTML
-from nexus.providers.base import ProviderError
-from nexus.knowledge.base import KnowledgeError
-from nexus.core.exceptions import (
-    ValidationError as BioNexusValidationError,
-    ConfigurationError,
-)
-from nexus.core.logging import get_correlation_id, set_correlation_id
-from nexus.application.app import BioNexus
 from nexus.api.analysis_store import AnalysisStore
-from nexus.api.input_paths import sanitize_biokit_inputs
-from nexus.graph.edge import EdgeType
 from nexus.api.bionexus_models import (
     BioNexusAnalyzeRequest,
     BioNexusAnalyzeResponse,
-    BioNexusSubject,
-    BioNexusRankedEntity,
+    BioNexusContradiction,
     BioNexusEvidence,
     BioNexusEvidenceResponse,
+    BioNexusGraphEdge,
+    BioNexusGraphNode,
+    BioNexusGraphResponse,
+    BioNexusHypothesis,
     BioNexusLiteratureItem,
     BioNexusLiteratureResponse,
+    BioNexusRankedEntity,
+    BioNexusScientificConfidence,
     BioNexusStructureItem,
     BioNexusStructureResponse,
-    BioNexusHypothesis,
-    BioNexusContradiction,
-    BioNexusScientificConfidence,
-    BioNexusGraphNode,
-    BioNexusGraphEdge,
-    BioNexusGraphResponse,
+    BioNexusSubject,
 )
+from nexus.api.input_paths import sanitize_biokit_inputs
+from nexus.api.rate_limiter import RateLimiter
+from nexus.application.app import BioNexus
+from nexus.core.config import config
+from nexus.core.exceptions import (
+    ConfigurationError,
+)
+from nexus.core.exceptions import (
+    ValidationError as BioNexusValidationError,
+)
+from nexus.core.logging import get_correlation_id, set_correlation_id
+from nexus.knowledge.base import KnowledgeError
+from nexus.providers.base import ProviderError
+from nexus.providers.dummy import DummyProvider
+from nexus.sdk import Nexus
+from nexus.web.templates import HTML
 
 _api_logger = logging.getLogger("nexus.api")
 
@@ -64,13 +69,6 @@ app = FastAPI(
     description="AI-native scientific operating system for biology.",
     version="0.1.0",
 )
-
-
-import hmac
-import threading
-
-from nexus.core.config import config
-from nexus.api.rate_limiter import RateLimiter
 
 
 # ── Rate limiting (in-process) ───────────────────────────────────────

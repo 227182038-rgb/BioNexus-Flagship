@@ -85,7 +85,7 @@ class BiomedicalEntity:
     def merge_metadata(self, metadata: dict[str, Any]) -> None:
         self.metadata.update(metadata)
 
-    def merge(self, other: "BiomedicalEntity") -> None:
+    def merge(self, other: BiomedicalEntity) -> None:
         """
         Merge another BiomedicalEntity into this one.
         """

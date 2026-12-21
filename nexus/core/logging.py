@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import contextlib
 import contextvars
 import logging
-from pathlib import Path
 import uuid
+from pathlib import Path
 
 from .config import config
 
@@ -72,10 +73,8 @@ class LazyFileHandler(logging.FileHandler):
             super().emit(record)
         except OSError:
             self._lazy_failed = True
-            try:
+            with contextlib.suppress(OSError):
                 self.close()
-            except OSError:
-                pass
 
 
 def _initialize_logging() -> None:
