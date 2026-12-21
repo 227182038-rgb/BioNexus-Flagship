@@ -1,4 +1,4 @@
-"""Sliding-window primer designer."""
+"""EXPERIMENTAL: Sliding-window primer designer (depends on heuristic scoring)."""
 
 from __future__ import annotations
 
@@ -64,3 +64,6 @@ def design_primer(
 
 
 __all__ = ["DEFAULT_PRIMER_LENGTH", "design_primer"]
+
+EXPERIMENTAL = True
+EXPERIMENTAL_REASON = "sliding-window design depends on experimental primer scoring"

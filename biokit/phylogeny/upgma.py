@@ -1,4 +1,4 @@
-"""UPGMA tree builder."""
+"""EXPERIMENTAL: UPGMA tree builder (UPGMA only; no NJ/JC69/bootstrap)."""
 
 from __future__ import annotations
 
@@ -77,3 +77,6 @@ class UPGMA:
 
 
 __all__ = ["UPGMA"]
+
+EXPERIMENTAL = True
+EXPERIMENTAL_REASON = "UPGMA only; no neighbor-joining, JC69 or bootstrap support"

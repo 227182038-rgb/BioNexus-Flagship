@@ -1,4 +1,4 @@
-"""Substitution matrices and scoring helpers."""
+"""EXPERIMENTAL: Substitution matrices and scoring helpers (partial BLOSUM62/PAM30)."""
 
 from __future__ import annotations
 
@@ -95,3 +95,6 @@ def match_mismatch_scoring(match: int = 1, mismatch: int = -1) -> Callable[[str,
 
 
 __all__ = ["BLOSUM62", "PAM30", "match_mismatch_scoring"]
+
+EXPERIMENTAL = True
+EXPERIMENTAL_REASON = "BLOSUM62/PAM30 are partial matrices; scores are not validated against full matrices"

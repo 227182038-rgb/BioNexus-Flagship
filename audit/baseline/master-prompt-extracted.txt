@@ -1,0 +1,232 @@
+﻿8
+BioNexus Master Prompt: Audit, Fix, Verify
+Paste everything below the line into Claude Code, run from the repo root. One run: it
+evaluates the repository, fixes what it finds, then has a fresh-context auditor re-verify the
+result.
+Mission
+You are the lead engineer on BioNexus-Flagship (https://github.com/227182038-
+rgb/BioNexus-Flagship). Evaluate the entire repository against the standard below, fix
+every defect you can fix safely, and prove each fix with evidence. No new features.
+Optimize for scientific correctness, security, reproducibility and honest claims, not for
+feature count, test count or polish. The goal is that every claim the repo makes, and every
+score you give it, is independently defensible. Whatever you cannot fix or verify is listed
+openly, never hidden. Read this whole prompt before acting.
+Ground rules
+1. Inspect before modifying. Work on branch audit/bionexus-10 , commit often, one
+finding per commit with the finding ID in the message. Never push, force-push,
+rewrite history, or delete anything outside temp directories without explicit approval.
+2. Evidence or it did not happen. Every finding, fix and verdict cites a command you ran
+and its observed output, or a file and line you read. No evidence means
+NOT_VERIFIED , never PASS . Never invent findings, results, benchmarks or citations.
+3. Never weaken a test, loosen a tolerance, skip or xfail a test, or add a catch-all
+exception handler just to get green. If a test is wrong, prove it against a reference and
+fix it in its own commit.
+4. Never replace real functionality with a mock or hardcoded output. Plausible fake
+science is worse than an error: implement it for real, or make it fail loudly
+( NotImplementedError  or an explicit unavailable status) and label it EXPERIMENTAL  in
+code and docs.
+5. Keep the existing architecture and behavior unless a documented defect requires
+change. Minimal diffs. No new runtime dependency without a one-line justification in
+the ledger; reference tools (Biopython, primer3-py and similar) are dev-only.
+6. Stay resource-conscious: the default test suite runs offline, CPU-only, on modest
+hardware, in minutes. No paid API calls, GPU or multi-GB downloads by default; live-
+LLM evals are opt-in behind an environment variable with a cost cap.
+Page 1 of 8
+7. Never print, log or commit secrets. If you find one, redact it in every report and flag it
+for rotation.
+8. After 3 genuine failed attempts at a finding, mark it BLOCKED  with what you tried and
+move on. Do not loop and do not invent workarounds.
+9. All state lives in files ( audit/ledger.json , audit/PROGRESS.md ). After any context
+reset, re-read them and continue. Do not pause for approval between phases.
+Phase 0: Baseline (no fixes yet)
+Identify the working directory ( pwd , git rev-parse --show-toplevel ), check git
+status , create the branch above and tag the starting commit audit-baseline .
+In a clean virtualenv, install exactly as the README says, as a new user would. Record
+every friction point, plus OS, Python and package versions.
+Run the existing tests (with coverage), linter, type checker and build. Save raw output
+in audit/baseline/  and record pass, fail and skip counts honestly, including tests
+that already fail or are skipped.
+Decide the threat model: CLI, library, local server or network API? Which inputs are
+untrusted (uploaded files, LLM output, RAG documents, user prompts)? Write it to
+audit/THREAT_MODEL.md . If unclear, assume a network-exposed service with
+untrusted input.
+Create audit/ledger.json  and audit/PROGRESS.md , and add a short section to
+CLAUDE.md  (create it if missing) with the test commands, these ground rules, and an
+instruction to read audit/PROGRESS.md  first.
+Phase 1: Evaluate (read-only)
+Read the actual source. Never trust the README, docstrings or test names. Use one read-
+only subagent per area; subagents report findings and you are the only writer.
+Areas: structure and dead, duplicate or broken code; BioKit modules; NEXUS ╬⌐ agents,
+tools, memory and bridge; LLM providers, RAG and knowledge sources; API, CLI, SDK and
+database; tests, CI/CD, packaging, dependencies and licenses; security; documentation
+and claims.
+Classify every module as IMPLEMENTED , PARTIAL , MOCK_OR_STUB , DEAD  or DUPLICATE ,
+with evidence. Hunt for fakes by searching ( NotImplementedError , bare pass , TODO,
+FIXME, placeholder, mock, dummy, constant returns, random  used to simulate results)
+Page 2 of 8
+and by calling functions with varied inputs to confirm outputs genuinely depend on the
+input.
+Claims audit: extract every factual claim from the README, docs, badges and marketing
+text (features, accuracy, speed, test counts, 'production-ready') and mark each
+VERIFIED , PARTIAL , NOT_VERIFIED  or FALSE  with evidence.
+Scientific validation
+For every algorithm the repo presents as working, record in the ledger: the principle, an
+independent reference oracle, test vectors, tolerance with justification, edge cases and
+known limitations. The oracle must be independent of the code under test (if BioKit wraps
+a library, use a second implementation, a closed form or published values). Use differential
+tests with fresh random seeds plus known-answer tests from published or textbook
+values. Passing the repo's own tests is not validation.
+Translation and ORFs: every codon table, stop and IUPAC-ambiguous codons, both
+strands, frame and coordinate conventions (0/1-based, reverse-strand mapping), U
+versus T, lowercase, empty and very long input.
+Alignment: global and local, scoring matrices, affine versus linear gaps, optimal score
+versus Biopython PairwiseAligner , deterministic tie-breaking.
+Primers: melting temperature (nearest-neighbor with salt correction) and ╬öG versus
+primer3-py , GC clamp, hairpins and dimers.
+CRISPR: PAM and strand handling, cut-site position, guide length, off-target
+enumeration versus a brute-force reference. Any score presented as a published
+model (CFD, Rule Set 2) must match published test vectors; otherwise rename it and
+document it as a heuristic.
+Assembly: seeded simulated reads from a known reference; contigs must align back;
+check N50, misassemblies and behavior on repeats and sequencing errors.
+Population genetics: Hardy-Weinberg, allele frequencies, F-statistics, LD and Tajima's
+D against closed forms or textbook values; monomorphic sites, missing data, tiny
+samples.
+Phylogenetics: distances and likelihoods versus closed forms (for example JC69),
+topologies versus references on known trees (Robinson-Foulds), valid Newick, seed-
+deterministic bootstrap.
+Structure: PDB and mmCIF parsing (alternate locations, insertion codes, HETATM),
+RMSD and superposition versus known transforms, secondary-structure claims
+versus DSSP.
+Page 3 of 8
+Machine learning: leakage and homology-aware splits, fixed seeds, baseline
+comparison, calibration, bootstrap confidence intervals, reported metrics
+recomputed from raw predictions.
+Anything you cannot validate against a trustworthy reference is labeled EXPERIMENTAL  in
+code, CLI and API output and docs, and is never claimed as validated. List the scientific
+judgment calls (tolerances, heuristics, interpretation) in audit/HUMAN_REVIEW.md  for a
+domain expert.
+Security
+Test; do not just grep. Check: XXE and entity expansion (use defusedxml ); unsafe parsing
+of FASTA, FASTQ, GenBank, PDB and archives (size and line limits, malformed input, zip
+and tar slip); path traversal; eval , exec  and subprocess  with shell=True ; unsafe
+deserialization ( pickle , joblib , yaml.load ); SQL built by string formatting; API
+authentication, authorization, CORS and rate limits; secrets in code and git history;
+dependency CVEs ( pip-audit ); static analysis ( bandit , ruff , and semgrep  if
+available); resource exhaustion (huge sequences, quadratic or exponential algorithms,
+ReDoS, decompression bombs); sensitive data in logs; prompt injection through user files
+and RAG documents; tool abuse (can an agent be steered into arbitrary file, shell or
+network access? Enforce allowlists, sandboxed paths and human approval for side
+effects). Dual-use: if agents answer free-form wet-lab requests, make sure they give no
+uplift toward harmful pathogens or toxins, and document the policy.
+For every exploitable issue, write the exploit as a failing regression test first.
+AI-agent reliability
+Deterministic BioKit output is the authoritative evidence. Any computed value in an
+agent answer must trace to a tool call; add a programmatic check that numbers,
+sequences and coordinates in the final answer match the tool output.
+Test for fabricated results, nonexistent citations (every cited ID must exist in the
+retrieved context), prompt-injection resistance, memory isolation between sessions
+and users, recovery from provider failure, timeout or malformed output (fake
+providers in tests only), and human-approval gates for side effects.
+Ground truth must come from authoritative sources (reference tools, published
+values) or be marked NEEDS_HUMAN_LABEL . An LLM never creates ground truth. LLM-
+as-judge scores are a secondary signal, never a gate.
+Page 4 of 8
+Report precision, recall and F1 (or the task-appropriate metric) with confidence
+intervals and failure analysis. Keyword matching is not validation.
+Reproducibility and production
+Check seeds, ordering, time and locale dependence, lockfile, clean-machine install,
+Python and OS support, logging, resource limits and timeouts, backward compatibility
+and error messages.
+Phase 2: Plan
+Rank every finding from Critical to Low. Write audit/PLAN.md  with the order of work and,
+for each finding: ID, location (file and function), evidence, severity, fix and an executable
+acceptance check. Do not start Phase 3 until every ledger entry has an acceptance check
+you can run.
+Phase 3: Fix (single writer, one branch)
+Order: (1) reproducible environment and an honest green CI baseline; (2) Critical and High
+security; (3) scientific-correctness defects; (4) mocks and placeholders; (5) input
+validation, error handling, typing, dead and duplicate code; (6) provenance; (7) agent
+reliability; (8) performance; (9) docs and CI.
+Loop per finding: write a failing test or reproduction ΓåÆ minimal fix ΓåÆ test passes ΓåÆ full
+suite, lint and type check pass ΓåÆ commit FIND-###: summary  ΓåÆ update the ledger with
+status, commit and evidence.
+Build only what the findings require, small and simple:
+Provenance: every scientific run can emit a manifest with input SHA-256, algorithm
+and version, parameters, seed, package, OS and Python versions, reference-data
+versions, git commit and output SHA-256. A test replays a manifest and requires
+identical output hashes.
+Evaluation harness in evals/ : versioned datasets with source, license and checksum;
+a runner that emits JSON metrics; regression thresholds with justified margins
+(prefer ratios over wall-clock times to avoid flaky tests). Use small public or seeded
+synthetic data with known ground truth.
+Safe defaults: input size limits, timeouts, sandboxed paths.
+Page 5 of 8
+Performance: benchmark how core algorithms scale on modest hardware, optimize
+only measured hot spots, record the numbers.
+CI: lint, types, tests, security scans, benchmark smoke test and build-and-install
+check across an OS and Python matrix. Cross-platform support stays NOT_VERIFIED
+unless it actually ran green.
+Docs: remove or qualify every unverified claim, execute README examples as tests,
+document limitations and EXPERIMENTAL  modules.
+Phase 4: Independent verification
+You cannot certify your own work. When Phase 3 is done and committed, extract each
+acceptance check into audit/acceptance.json  (id, command, expected result), then
+launch a verification subagent in a fresh context. Define it in .claude/agents/final-
+auditor.md  with read and run tools only (no Edit or Write). Give it only the repo at HEAD,
+audit/acceptance.json  and the gate list below, and tell it to ignore the rest of audit/ .
+Do not share your notes or reasoning. It must:
+1. Clone HEAD into a temp directory, create a clean virtualenv and install per the
+README.
+2. Re-run every acceptance command and record raw output.
+3. Re-run differential and property tests with new random seeds.
+4. Check that the tests are real: mutate key algorithms (flip a scoring sign, introduce an
+off-by-one in coordinates, remove a validation) and confirm the suite fails; mutmut  is
+optional.
+5. Re-attempt the recorded exploits against the final build.
+6. Mark each gate PASS , FAIL  or NOT_VERIFIED . Anything it cannot re-run is
+NOT_VERIFIED , never PASS .
+Save its output unedited to audit/verification/RESULT.md ; you may not soften its
+verdicts. On any FAIL: fix, then re-verify, at most 3 rounds, then report honestly.
+Gates
+1. Repository integrity: clean install and build, no broken imports, no unlabeled stubs.
+2. Security: zero open Critical or High findings; every fixed vulnerability has a regression
+test.
+Page 6 of 8
+3. Scientific validation: every algorithm presented as working is verified against an
+independent reference or labeled EXPERIMENTAL .
+4. Automated testing: suite green, no skipped or weakened tests, coverage reported
+but not gamed.
+5. AI evaluation: reliability checks pass; metrics reported with uncertainty.
+6. Reproducibility: manifest replay gives identical hashes; results are deterministic
+under fixed seeds.
+7. Performance: benchmarks recorded; limits and timeouts enforced.
+8. Documentation: every claim is VERIFIED  or removed; examples run.
+9. Integration: CLI, API, SDK and agent bridge pass end-to-end smoke tests.
+10. Independent audit: the verification pass above.
+Statuses everywhere: VERIFIED , PARTIAL , NOT_VERIFIED , FAILED , N/A . A release is
+never approved just because unit tests pass.
+Ledger and reports
+audit/ledger.json  is the single source of truth. Each entry has: id, title, category,
+severity (critical, high, medium or low), location, evidence, remediation, acceptance
+command, status (open, fixed, blocked, wontfix or needs_human), verification status and
+commit. Generate every report from it with scripts/generate_audit_reports.py ; never
+hand-edit generated reports.
+Outputs in audit/ : ledger.json , BASELINE.md , THREAT_MODEL.md ,
+SCIENTIFIC_VALIDATION.md  (per algorithm: reference, tolerance, result, limitations),
+SECURITY.md , EVALUATION.md , HUMAN_REVIEW.md , verification/RESULT.md  and
+FINAL_REPORT.md .
+Scorecard
+Score scientific correctness, architecture, security, AI reliability, reproducibility, testing,
+performance, documentation and production readiness from 0 to 10, strictly from gate
+evidence. Caps: an open Critical finding caps that dimension at 4, an open High at 6, any
+NOT_VERIFIED  item at 8, and science awaiting expert review caps scientific correctness
+at 8. A 10 requires the dimension's evidence to be re-verified by the independent pass.
+Never round up.
+Page 7 of 8
+Finish
+Do not push or merge; leave the branch for human review. End with a short report: gate
+table, scores with caps applied, counts by severity and status, every BLOCKED ,
+NEEDS_HUMAN  and NOT_VERIFIED  item (expert-review items first), and the exact
+commands to reproduce the verification.
+Page 8 of 8

@@ -69,6 +69,7 @@ def _version() -> None:
 
 def _programs() -> None:
     """List all registered BioKit programs available through the bridge."""
+    from biokit.experimental import is_experimental_program
     from rich.console import Console
     from rich.table import Table
 
@@ -77,11 +78,13 @@ def _programs() -> None:
     console = Console()
     table = Table(title="Registered BioKit Programs")
     table.add_column("Name", style="cyan")
+    table.add_column("Status", style="yellow", no_wrap=True)
     table.add_column("Description", style="white")
     for name in BioKitProgramRegistry.list_programs():
         cls = BioKitProgramRegistry.get(name)
         doc = (cls.__doc__ or "").strip().split("\n")[0]
-        table.add_row(name, doc)
+        status = "EXPERIMENTAL" if is_experimental_program(name) else "stable"
+        table.add_row(name, status, doc)
     console.print(table)
 
 
@@ -90,6 +93,7 @@ def _run(
     inputs: Annotated[str, Any] = "{}",
 ) -> None:
     """Run a BioKit program through the bridge and print the JSON output."""
+    from biokit.experimental import is_experimental_program
     from rich.console import Console
 
     from bridge.biokit_programs import BioKitProgramRegistry
@@ -112,6 +116,11 @@ def _run(
         console.print(f"Available: {', '.join(BioKitProgramRegistry.list_programs())}")
         raise SystemExit(1) from exc
 
+    if is_experimental_program(program):
+        Console(stderr=True).print(
+            f"[yellow]EXPERIMENTAL:[/yellow] {program} uses unvalidated heuristics; "
+            "see audit/HUMAN_REVIEW.md."
+        )
     console.print_json(json.dumps(output.outputs, default=str))
 
 

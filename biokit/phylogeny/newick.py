@@ -1,4 +1,4 @@
-"""Newick format parser and writer."""
+"""EXPERIMENTAL: Newick format parser and writer (simple trees only)."""
 
 from __future__ import annotations
 
@@ -98,3 +98,6 @@ def _parse_node(text: str) -> TreeNode:
 
 
 __all__ = ["parse_newick", "write_newick"]
+
+EXPERIMENTAL = True
+EXPERIMENTAL_REASON = "Newick parser/writer handles simple trees only"

@@ -1,4 +1,4 @@
-"""Secondary-structure estimation."""
+"""EXPERIMENTAL: Secondary-structure estimation (phi/psi heuristics)."""
 
 from __future__ import annotations
 
@@ -35,3 +35,6 @@ def secondary_structure_fractions(structure: Structure) -> tuple[float, float, f
 
 
 __all__ = ["secondary_structure_fractions"]
+
+EXPERIMENTAL = True
+EXPERIMENTAL_REASON = "secondary-structure fractions use phi/psi heuristics"

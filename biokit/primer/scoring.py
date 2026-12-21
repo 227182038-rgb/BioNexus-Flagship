@@ -1,4 +1,4 @@
-"""Primer scoring and self-complementarity."""
+"""EXPERIMENTAL: Primer scoring and self-complementarity (heuristic)."""
 
 from __future__ import annotations
 
@@ -91,3 +91,6 @@ __all__ = [
     "max_self_complementarity",
     "score_primer",
 ]
+
+EXPERIMENTAL = True
+EXPERIMENTAL_REASON = "primer score/hairpin/GC-clamp heuristics lack independent validation"

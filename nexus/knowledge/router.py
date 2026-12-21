@@ -1,4 +1,5 @@
-﻿"""Biomedical query classification and knowledge-source routing."""
+﻿"""Biomedical query classification and knowledge-source routing.EXPERIMENTAL: regex-based query routing; not evaluated against annotated queries.
+"""
 
 from __future__ import annotations
 
@@ -337,3 +338,6 @@ __all__ = [
     "QueryRouter",
     "SourcePlan",
 ]
+
+EXPERIMENTAL = True
+EXPERIMENTAL_REASON = "query intent classification is regex-based"

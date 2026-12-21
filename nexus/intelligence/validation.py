@@ -1,10 +1,13 @@
-"""Validation module — verify computational results against literature and known biology.
+"""EXPERIMENTAL: Validation module — substring contradiction heuristic.
 
 The ValidationModule takes a claim (or a BioKit output) and checks it
 against retrieved literature and database entries. It produces an
 :class:`Interpretation` whose ``contradictions`` field lists any
 identified conflicts, and whose ``confidence`` field reflects whether
 the claim is supported, contradicted, or undetermined.
+
+Contradiction surfacing is a keyword/substring heuristic, not a semantic
+entailment check; treat its output as EXPERIMENTAL.
 """
 
 from __future__ import annotations
@@ -13,6 +16,9 @@ from typing import Any
 
 from nexus.core.types import Interpretation
 from nexus.intelligence.base import IntelligenceModule
+
+EXPERIMENTAL = True
+EXPERIMENTAL_REASON = "contradiction detection is a substring heuristic"
 
 
 class ValidationModule(IntelligenceModule):
@@ -93,3 +99,6 @@ class ValidationModule(IntelligenceModule):
 
 
 __all__ = ["ValidationModule"]
+
+EXPERIMENTAL = True
+EXPERIMENTAL_REASON = "contradiction detection is a substring heuristic"

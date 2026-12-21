@@ -1,4 +1,4 @@
-"""Linkage disequilibrium: D' and r²."""
+"""EXPERIMENTAL: Linkage disequilibrium: D' and r² (composite estimate unvalidated)."""
 
 from __future__ import annotations
 
@@ -52,3 +52,6 @@ def linkage_disequilibrium(
 
 
 __all__ = ["linkage_disequilibrium"]
+
+EXPERIMENTAL = True
+EXPERIMENTAL_REASON = "LD D'/r^2 composite estimate is not validated against a reference"

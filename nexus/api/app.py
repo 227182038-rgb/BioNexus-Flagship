@@ -22,6 +22,7 @@ import uuid
 from collections.abc import Awaitable, Callable
 from typing import Annotated, Any
 
+from biokit.experimental import is_experimental_program
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
@@ -465,6 +466,7 @@ class BiokitResponse(BaseModel):
     program: str
     outputs: dict[str, Any]
     fingerprint: str
+    experimental: bool = False
 
 
 class ReportRequest(BaseModel):
@@ -588,6 +590,7 @@ def run_biokit(req: BiokitRequest) -> BiokitResponse:
         program=output.program,
         outputs=output.outputs,
         fingerprint=output.fingerprint,
+        experimental=is_experimental_program(output.program),
     )
 
 

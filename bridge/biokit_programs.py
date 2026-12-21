@@ -327,7 +327,7 @@ class GotohProgram(ProgramWrapper):
 
 
 class DeBruijnAssembleProgram(ProgramWrapper):
-    """Assemble reads using a De Bruijn graph.
+    """EXPERIMENTAL: Assemble reads using a De Bruijn graph (greedy heuristic).
 
     Inputs:
         reads : list[str]
@@ -361,7 +361,7 @@ class DeBruijnAssembleProgram(ProgramWrapper):
 
 
 class DesignPrimerProgram(ProgramWrapper):
-    """Design PCR primers for a template.
+    """EXPERIMENTAL: Design PCR primers for a template (heuristic scoring).
 
     Inputs:
         template : str
@@ -446,7 +446,7 @@ class TmProgram(ProgramWrapper):
 
 
 class DesignGuidesProgram(ProgramWrapper):
-    """Design CRISPR sgRNAs for a target sequence.
+    """EXPERIMENTAL: Design CRISPR sgRNAs for a target sequence (ad hoc score).
 
     Inputs:
         sequence : str
@@ -482,7 +482,7 @@ class DesignGuidesProgram(ProgramWrapper):
 
 
 class FindOffTargetsProgram(ProgramWrapper):
-    """Find off-target sites for a guide RNA.
+    """EXPERIMENTAL: Find off-target sites for a guide RNA (Hamming-only).
 
     Inputs:
         guide : dict with at minimum 'spacer' (and optionally other GuideRNA fields)

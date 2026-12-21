@@ -59,6 +59,7 @@ nav:
   - Home: index.md
   - Installation: installation.md
   - Quick Start: quickstart.md
+  - EXPERIMENTAL Features: experimental.md
   - Guide:
       - Sequences: guide/sequences.md
       - I/O: guide/io.md

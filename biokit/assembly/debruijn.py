@@ -1,4 +1,4 @@
-"""De Bruijn graph assembler."""
+"""EXPERIMENTAL: De Bruijn graph assembler (greedy heuristic)."""
 
 from __future__ import annotations
 
@@ -111,3 +111,6 @@ class DeBruijnAssembler:
 
 
 __all__ = ["DeBruijnAssembler"]
+
+EXPERIMENTAL = True
+EXPERIMENTAL_REASON = "greedy De Bruijn assembler is heuristic; no reference-genome validation"

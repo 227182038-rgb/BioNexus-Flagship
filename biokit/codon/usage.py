@@ -1,4 +1,7 @@
-"""Codon usage analysis: counts, RSCU, CAI."""
+"""EXPERIMENTAL: Codon usage analysis: counts, RSCU, CAI.
+
+CAI has no reference codon set and is self-referential; RSCU/counts are descriptive.
+"""
 
 from __future__ import annotations
 
@@ -98,3 +101,6 @@ class CodonUsage:
 
 
 __all__ = ["CodonUsage"]
+
+EXPERIMENTAL = True
+EXPERIMENTAL_REASON = "CAI has no reference codon set; RSCU/counts are descriptive only"
