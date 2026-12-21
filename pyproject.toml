@@ -79,7 +79,7 @@ viz = [
 openai = ["openai>=1.30,<2"]
 anthropic = ["anthropic>=0.25,<1"]
 gemini = ["google-generativeai>=0.7,<1"]
-glm = ["zhipuai>=2.0,<3"]
+glm = []  # GLM now uses the core httpx dependency; kept as a compatibility extra.
 ollama = ["ollama>=0.2,<1"]
 local-embeddings = ["sentence-transformers>=3.0,<4"]
 web = ["jinja2>=3.1,<4", "python-multipart>=0.0.9,<1"]
@@ -279,7 +279,6 @@ module = [
     "anthropic.*",
     "google.*",
     "google.generativeai.*",
-    "zhipuai.*",
     "ollama.*",
     "jinja2.*",
     "structlog.*",

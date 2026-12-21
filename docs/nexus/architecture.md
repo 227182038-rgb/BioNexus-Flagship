@@ -118,7 +118,7 @@ Typed async HTTP clients for PubMed, NCBI, UniProt, PDB, Ensembl, and Gene Ontol
 
 ## Providers
 
-LLM providers are pluggable. Nexus ships with adapters for OpenAI, Anthropic, Gemini, GLM (Zhipu), Ollama, and OpenRouter. Provider SDKs are imported lazily — a provider can be configured without its SDK being installed; the SDK is only imported when the provider is actually invoked.
+LLM providers are pluggable. Nexus ships with adapters for OpenAI, Anthropic, Gemini, GLM (Zhipu), Ollama, and OpenRouter. Provider SDKs are imported lazily - a provider can be configured without its SDK being installed; the SDK is only imported when the provider is actually invoked. The GLM adapter uses the core `httpx` dependency and requires no vendor SDK.
 
 ## Memory
 

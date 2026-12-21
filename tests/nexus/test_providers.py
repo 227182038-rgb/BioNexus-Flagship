@@ -2,9 +2,19 @@
 
 from __future__ import annotations
 
+import json
+from collections.abc import Callable
+
+import httpx
 import pytest
-from nexus.providers.base import LLMMessage, ProviderError, Role
+from nexus.providers.base import (
+    LLMMessage,
+    ProviderError,
+    ProviderNotAvailableError,
+    Role,
+)
 from nexus.providers.dummy import DummyProvider
+from nexus.providers.glm_provider import GLMProvider
 from nexus.providers.registry import ProviderRegistry, get_registry
 
 
@@ -45,6 +55,66 @@ class TestDummyProvider:
         messages = [LLMMessage(role=Role.USER, content="test")]
         response = provider.complete(messages)
         assert response.latency_ms >= 0.0
+
+
+class TestGLMProvider:
+    @staticmethod
+    def _client(handler: Callable[[httpx.Request], httpx.Response]) -> httpx.Client:
+        return httpx.Client(transport=httpx.MockTransport(handler))
+
+    def test_complete_uses_chat_completions_endpoint(self) -> None:
+        captured: dict[str, object] = {}
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            captured["url"] = str(request.url)
+            captured["authorization"] = request.headers["authorization"]
+            captured["payload"] = json.loads(request.content)
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [
+                        {"message": {"content": "hello"}, "finish_reason": "stop"}
+                    ],
+                    "usage": {"prompt_tokens": 3, "completion_tokens": 1},
+                },
+            )
+
+        provider = GLMProvider(
+            model="glm-4-flash",
+            api_key="id.secret",
+            base_url="https://example.test/api/paas/v4",
+            http_client=self._client(handler),
+        )
+        response = provider.complete([LLMMessage(role=Role.USER, content="hi")])
+
+        assert response.content == "hello"
+        assert response.provider == "glm"
+        assert response.prompt_tokens == 3
+        assert captured["url"] == "https://example.test/api/paas/v4/chat/completions"
+        assert captured["authorization"] == "Bearer id.secret"
+        payload = captured["payload"]
+        assert isinstance(payload, dict)
+        assert payload["model"] == "glm-4-flash"
+        assert payload["messages"] == [{"role": "user", "content": "hi"}]
+
+    def test_complete_wraps_http_errors(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(503, json={"error": "unavailable"})
+
+        provider = GLMProvider(
+            api_key="id.secret",
+            http_client=self._client(handler),
+        )
+        with pytest.raises(ProviderError, match="HTTP 503"):
+            provider.complete([LLMMessage(role=Role.USER, content="hi")])
+
+    def test_missing_api_key_is_reported(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("ZHIPUAI_API_KEY", raising=False)
+        provider = GLMProvider()
+        with pytest.raises(ProviderNotAvailableError, match="ZHIPUAI_API_KEY"):
+            provider.complete([LLMMessage(role=Role.USER, content="hi")])
 
 
 class TestProviderRegistry:
