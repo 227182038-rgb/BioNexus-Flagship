@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import Enum
 import re
 
 from nexus.knowledge.base import KnowledgeSource
 
 
-class QueryIntent(StrEnum):
+class QueryIntent(str, Enum):
     """High-level biomedical query intents."""
 
     GENE_SYMBOL = "gene_symbol"
@@ -20,6 +20,12 @@ class QueryIntent(StrEnum):
     GO_ID = "go_id"
     NCBI_ID = "ncbi_id"
     FREE_TEXT = "free_text"
+
+    def __str__(self) -> str:
+        return str(self.value)
+
+    def __format__(self, format_spec: str) -> str:
+        return format(self.value, format_spec)
 
 
 @dataclass(frozen=True, slots=True)
