@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from nexus.providers.base import (
     BaseLLMProvider,
@@ -44,10 +44,10 @@ class GeminiProvider(BaseLLMProvider):
             ) from exc
 
         if self._api_key:
-            # Runtime API is valid.
-            # mypy reports a false-positive because the package stubs
-            # do not explicitly export `configure`.
-            genai.configure(api_key=self._api_key)
+            # Runtime API is valid. Newer SDK releases type the module without
+            # re-exporting ``configure``; cast keeps strict mypy green across
+            # both typed and untyped SDK versions.
+            cast(Any, genai).configure(api_key=self._api_key)
 
         return genai
 
