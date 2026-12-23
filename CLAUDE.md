@@ -54,20 +54,26 @@ python -m pytest
 $env:BIONEXUS_AUDIT_SEED = "20261221"
 python -m pytest tests/differential --no-cov -q
 
-# Type check (strict)
-python -m mypy nexus bridge biokit
+# Type check (strict, includes evals)
+python -m mypy nexus bridge biokit evals
 
 # Lint
 python -m ruff check .
 
 # Dependency audit (run in a clean environment)
 python -m pip_audit
+# pillow 13.0.0 CVE-2026-137940 has no fixed release; risk accepted and
+# documented in audit/SECURITY.md. CI ignores only that advisory:
+python -m pip_audit --ignore-vuln CVE-2026-137940
 
 # Offline evaluation harness (no live LLM calls)
-python -m evals.run_eval --output evals/results/metrics.json
+python -m evals.run_eval --no-write
 
-# Performance benchmarks (opt in explicitly; disabled by default)
-python -m pytest tests/benchmarks --benchmark-enable --benchmark-only --no-cov -q
+# Performance benchmarks (opt in explicitly; pyproject addopts disables them)
+python -m pytest tests/benchmarks --benchmark-only -o addopts="" -q
+
+# Execute the documented Python and REST examples offline
+python scripts/verify_docs_examples.py
 
 # Regenerate audit reports from ledger.json
 python scripts/generate_audit_reports.py
