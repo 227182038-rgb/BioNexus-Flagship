@@ -142,7 +142,7 @@ class GCContentProgram(ProgramWrapper):
 
 
 class TranscribeProgram(ProgramWrapper):
-    """Transcribe DNA to mRNA (T → U).
+    """Transcribe DNA to mRNA (T -> U).
 
     Inputs:
         sequence : str (DNA)
@@ -157,7 +157,7 @@ class TranscribeProgram(ProgramWrapper):
 
 
 class ReverseTranscribeProgram(ProgramWrapper):
-    """Reverse-transcribe RNA to DNA (U → T).
+    """Reverse-transcribe RNA to DNA (U -> T).
 
     Inputs:
         sequence : str (RNA)
@@ -681,7 +681,7 @@ class AlleleStatsProgram(ProgramWrapper):
 
 
 class HardyWeinbergTestProgram(ProgramWrapper):
-    """χ² test for Hardy-Weinberg equilibrium.
+    """Chi-square test for Hardy-Weinberg equilibrium.
 
     Inputs:
         genotypes : list of [allele1, allele2] pairs

@@ -32,7 +32,7 @@ class OllamaProvider(BaseLLMProvider):
             import ollama
         except ImportError as exc:
             raise ProviderNotAvailableError(
-                "ollama SDK not installed. Install with: pip install nexus-bii[ollama]"
+                "ollama SDK not installed. Install with: pip install \"bionexus-platform[ollama]\""
             ) from exc
         kwargs: dict[str, Any] = {}
         if self._base_url:

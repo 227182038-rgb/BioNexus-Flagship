@@ -2,7 +2,7 @@
 
 This module imports the ``openai`` SDK only at call time, so the SDK is
 not required to import Nexus or to use other providers. Install with
-``pip install nexus-bii[openai]``.
+``pip install "bionexus-platform[openai]"``.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ class OpenAIProvider(BaseLLMProvider):
             from openai import OpenAI
         except ImportError as exc:
             raise ProviderNotAvailableError(
-                "openai SDK not installed. Install with: pip install nexus-bii[openai]"
+                "openai SDK not installed. Install with: pip install \"bionexus-platform[openai]\""
             ) from exc
         kwargs: dict[str, Any] = {}
         if self._api_key:

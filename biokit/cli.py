@@ -39,7 +39,7 @@ except ImportError:  # pragma: no cover
 if typer is not None:
     app: Any = typer.Typer(
         name="biokit",
-        help="BioKit 2.0 — a market-competitive Python toolkit for biology.",
+        help="BioKit 2.0 - deterministic bioinformatics toolkit for biology.",
         no_args_is_help=True,
         rich_markup_mode="rich",
     )
@@ -123,10 +123,10 @@ def _register_commands() -> None:
     """Register every command implementation with the Typer ``app``."""
     if typer is None or app is None:
         return
-    app.command()(_gc)
-    app.command()(_orfs)
-    app.command(name="translate")(_translate_cmd)
-    app.command()(_version)
+    app.command("gc")(_gc)
+    app.command("orfs")(_orfs)
+    app.command("translate")(_translate_cmd)
+    app.command("version")(_version)
 
 
 _register_commands()

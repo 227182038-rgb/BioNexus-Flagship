@@ -40,7 +40,7 @@ class GeminiProvider(BaseLLMProvider):
             import google.generativeai as genai
         except ImportError as exc:
             raise ProviderNotAvailableError(
-                "google-generativeai SDK not installed. Install with: pip install nexus-bii[gemini]"
+                "google-generativeai SDK not installed. Install with: pip install \"bionexus-platform[gemini]\""
             ) from exc
 
         if self._api_key:

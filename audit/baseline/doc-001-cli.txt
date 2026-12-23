@@ -1,0 +1,208 @@
+$ biokit --help
+                                                                               
+ Usage: biokit [OPTIONS] COMMAND [ARGS]...                                     
+                                                                               
+ BioKit 2.0 - deterministic bioinformatics toolkit for biology.                
+                                                                               
++- Options -------------------------------------------------------------------+
+| --install-completion        <bool>  Install completion for the current      |
+|                                     shell.                                  |
+| --show-completion           <bool>  Show completion for the current shell,  |
+|                                     to copy it or customize the             |
+|                                     installation.                           |
+| --help                      <bool>  Show this message and exit.             |
++-----------------------------------------------------------------------------+
++- Commands ------------------------------------------------------------------+
+| gc          Compute GC content of a sequence.                               |
+| orfs        Find ORFs in a sequence.                                        |
+| translate   Translate a DNA sequence to a protein.                          |
+| version     Print the BioKit version.                                       |
++-----------------------------------------------------------------------------+
+[exit=0]
+
+$ biokit gc --sequence ATGGCAGGT
+Total GC: 55.56%
+[exit=0]
+
+$ biokit orfs --sequence ATGGCAGGTGACCCGTGA --min-length 6
+                   ORFs                   
++----------------------------------------+
+| Start | End | Frame | Strand | Protein |
+|-------+-----+-------+--------+---------|
+|     0 |  18 |     1 | +      | MAGDP   |
++----------------------------------------+
+[exit=0]
+
+$ biokit translate --sequence ATGGCAGGTGACCCGTGA --frame 1
+Protein: MAGDP
+[exit=0]
+
+$ biokit version
+BioKit 2.0.0
+[exit=0]
+
+$ bionexus --help
+                                                                               
+ Usage: bionexus [OPTIONS] COMMAND [ARGS]...                                   
+                                                                               
+ BioNexus - BioKit computes. Nexus understands.                                
+                                                                               
++- Options -------------------------------------------------------------------+
+| --install-completion        <bool>  Install completion for the current      |
+|                                     shell.                                  |
+| --show-completion           <bool>  Show completion for the current shell,  |
+|                                     to copy it or customize the             |
+|                                     installation.                           |
+| --help                      <bool>  Show this message and exit.             |
++-----------------------------------------------------------------------------+
++- Commands ------------------------------------------------------------------+
+| version    Print the BioNexus platform version.                             |
+| programs   List all registered BioKit programs available through the        |
+|            bridge.                                                          |
+| run        Run a BioKit program through the bridge and print the JSON       |
+|            output.                                                          |
+| biokit     BioKit 2.0 commands                                              |
+| nexus      NEXUS commands                                                   |
++-----------------------------------------------------------------------------+
+[exit=0]
+
+$ bionexus programs
+                          Registered BioKit Programs                           
++-----------------------------------------------------------------------------+
+| Name                | Status       | Description                            |
+|---------------------+--------------+----------------------------------------|
+| allele_stats        | stable       | Compute allele frequencies and         |
+|                     |              | heterozygosity for a single locus.     |
+| debruijn_assemble   | EXPERIMENTAL | EXPERIMENTAL: Assemble reads using a   |
+|                     |              | De Bruijn graph (greedy heuristic).    |
+| design_guides       | EXPERIMENTAL | EXPERIMENTAL: Design CRISPR sgRNAs for |
+|                     |              | a target sequence (ad hoc score).      |
+| design_primer       | EXPERIMENTAL | EXPERIMENTAL: Design PCR primers for a |
+|                     |              | template (heuristic scoring).          |
+| find_off_targets    | EXPERIMENTAL | EXPERIMENTAL: Find off-target sites    |
+|                     |              | for a guide RNA (Hamming-only).        |
+| find_orfs           | stable       | Find open reading frames in six        |
+|                     |              | frames.                                |
+| fst                 | stable       | Compute F_ST via Weir & Cockerham      |
+|                     |              | (1984).                                |
+| gc_content          | stable       | Compute GC fraction of a DNA or RNA    |
+|                     |              | sequence.                              |
+| gotoh               | stable       | Global alignment with affine gap       |
+|                     |              | penalties (Gotoh).                     |
+| hardy_weinberg_test | stable       | Chi-square test for Hardy-Weinberg     |
+|                     |              | equilibrium.                           |
+| kmer_count          | stable       | Count k-mers in a sequence.            |
+| needleman_wunsch    | stable       | Global sequence alignment              |
+|                     |              | (Needleman-Wunsch).                    |
+| parse_bed           | stable       | Parse a BED file or text.              |
+| parse_blast_xml     | stable       | Parse a BLAST XML result file.         |
+| parse_fasta         | stable       | Parse a FASTA file or text.            |
+| parse_gff3          | stable       | Parse a GFF3 file or text.             |
+| restriction_cut     | stable       | Find restriction enzyme cut sites in a |
+|                     |              | sequence.                              |
+| reverse_transcribe  | stable       | Reverse-transcribe RNA to DNA (U ->    |
+|                     |              | T).                                    |
+| sequence_complexity | stable       | Compute Shannon entropy of a sequence  |
+|                     |              | (in bits).                             |
+| smith_waterman      | stable       | Local sequence alignment               |
+|                     |              | (Smith-Waterman).                      |
+| tm                  | stable       | Compute melting temperature using one  |
+|                     |              | of three methods.                      |
+| transcribe          | stable       | Transcribe DNA to mRNA (T -> U).       |
+| translate           | stable       | Translate a nucleotide sequence to a   |
+|                     |              | protein.                               |
++-----------------------------------------------------------------------------+
+[exit=0]
+
+$ bionexus biokit gc ATGGCAGGT
+Total GC: 55.56%
+[exit=0]
+
+$ bionexus biokit orfs ATGGCAGGTGACCCGTGA --min-length 6
+                   ORFs                   
++----------------------------------------+
+| Start | End | Frame | Strand | Protein |
+|-------+-----+-------+--------+---------|
+|     0 |  18 |     1 | +      | MAGDP   |
++----------------------------------------+
+[exit=0]
+
+$ bionexus biokit translate ATGGCAGGTGACCCGTGA
+Protein: MAGDP
+[exit=0]
+
+$ bionexus biokit version
+BioKit 2.0.0
+[exit=0]
+
+$ bionexus nexus agents
+ NEXUS Agents 
++------------+
+| Name       |
+|------------|
+| experiment |
+| literature |
+| report     |
+| validation |
+| workflow   |
++------------+
+[exit=0]
+
+$ bionexus nexus interpret What does BRCA1 do?
+Answer: [DummyProvider echo b318fc4b] Question: What does BRCA1 do?
+
+BioKit program: unknown
+BioKit output:
+{}
+
+Provide an interpretation.
+Confidence: 60.00%
+[exit=0]
+
+$ bionexus run gc_content --inputs {"sequence": "ATGGCAGGT"}
+{
+  "gc_fraction": 0.5555555555555556,
+  "gc_percentage": 55.55555555555556,
+  "length": 9
+}
+[exit=0]
+
+$ bionexus run find_orfs --inputs {"sequence": "ATGGCAGGTGACCCGTGA", "minimum_length": 6}
+{
+  "orfs": [
+    {
+      "start": 0,
+      "end": 18,
+      "frame": 1,
+      "strand": "+",
+      "nucleotide_sequence": "ATGGCAGGTGACCCGTGA",
+      "protein_sequence": "MAGDP",
+      "length": 18
+    }
+  ],
+  "count": 1
+}
+[exit=0]
+
+$ bionexus version
+BioNexus Platform 1.0.0
+[exit=0]
+
+$ nexus --help
+                                                                               
+ Usage: nexus [OPTIONS] {query}                                                
+                                                                               
+ Analyze a biomedical query.                                                   
+                                                                               
++- Arguments -----------------------------------------------------------------+
+| *    query      <str>  [required]                                           |
++-----------------------------------------------------------------------------+
++- Options -------------------------------------------------------------------+
+| --install-completion        <bool>  Install completion for the current      |
+|                                     shell.                                  |
+| --show-completion           <bool>  Show completion for the current shell,  |
+|                                     to copy it or customize the             |
+|                                     installation.                           |
+| --help                      <bool>  Show this message and exit.             |
++-----------------------------------------------------------------------------+
+[exit=0]

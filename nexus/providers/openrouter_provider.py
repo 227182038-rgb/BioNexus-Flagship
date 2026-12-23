@@ -41,7 +41,7 @@ class OpenRouterProvider(BaseLLMProvider):
         except ImportError as exc:
             raise ProviderNotAvailableError(
                 "openai SDK not installed (required for OpenRouter). "
-                "Install with: pip install nexus-bii[openrouter] or pip install openai"
+                "Install with: pip install \"bionexus-platform[openai]\" or pip install openai"
             ) from exc
         if not self._api_key:
             raise ProviderAuthErrorMissing(

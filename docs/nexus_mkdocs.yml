@@ -1,10 +1,11 @@
 site_name: Nexus Ω — Biological Interpretation Intelligence
-site_description: AI-native scientific operating system for biology. Nexus orchestrates BioKit, scientific knowledge, and AI reasoning.
-site_author: Nexus Project
-site_url: https://nexus-bii.github.io/nexus/
-repo_url: https://github.com/nexus-bii/nexus
-repo_name: nexus-bii/nexus
-edit_uri: edit/main/docs/
+site_description: Interpretation layer for biology. Nexus orchestrates BioKit, scientific knowledge, and AI reasoning.
+site_author: BioNexus Contributors
+site_url: https://227182038-rgb.github.io/BioNexus-Flagship/
+repo_url: https://github.com/227182038-rgb/BioNexus-Flagship
+repo_name: 227182038-rgb/BioNexus-Flagship
+edit_uri: edit/main/docs/nexus/
+docs_dir: nexus
 
 theme:
   name: material
@@ -103,8 +104,6 @@ markdown_extensions:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/nexus-bii/nexus
-    - icon: fontawesome/brands/python
-      link: https://pypi.org/project/nexus-bii/
+      link: https://github.com/227182038-rgb/BioNexus-Flagship
 
-copyright: Copyright &copy; 2026 Nexus Project. Apache License 2.0.
+copyright: Copyright &copy; 2026 BioNexus Contributors. Apache License 2.0.

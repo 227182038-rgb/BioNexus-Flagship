@@ -34,7 +34,7 @@ class AnthropicProvider(BaseLLMProvider):
             from anthropic import Anthropic
         except ImportError as exc:
             raise ProviderNotAvailableError(
-                "anthropic SDK not installed. Install with: pip install nexus-bii[anthropic]"
+                "anthropic SDK not installed. Install with: pip install \"bionexus-platform[anthropic]\""
             ) from exc
         kwargs: dict[str, Any] = {}
         if self._api_key:

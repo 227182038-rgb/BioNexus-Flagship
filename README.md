@@ -51,8 +51,8 @@ as evidence but may not modify them.
 ## Installation
 
 ```bash
-git clone https://github.com/227182038-rgb/BioNexus.git
-cd BioNexus
+git clone https://github.com/227182038-rgb/BioNexus-Flagship.git
+cd BioNexus-Flagship
 pip install -e ".[dev,openai,anthropic,glm,ollama]"
 ```
 
@@ -88,13 +88,13 @@ print(result.answer)
 ## CLI
 
 ```bash
-# BioKit 2.0 commands
-bionexus biokit gc --sequence ATGGCAGGT
-bionexus biokit orfs --sequence ATGGCAGGTGACCCGTGA --min-length 6
-bionexus biokit translate --sequence ATGGCAGGTGACCCGTGA
+# BioKit 2.0 commands (positional sequence)
+bionexus biokit gc ATGGCAGGT
+bionexus biokit orfs ATGGCAGGTGACCCGTGA --min-length 6
+bionexus biokit translate ATGGCAGGTGACCCGTGA
 
-# NEXUS commands
-bionexus nexus interpret --question "What does BRCA1 do?"
+# NEXUS commands (offline DummyProvider)
+bionexus nexus interpret "What does BRCA1 do?"
 bionexus nexus agents
 
 # Bridge commands

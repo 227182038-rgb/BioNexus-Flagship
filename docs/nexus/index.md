@@ -2,21 +2,23 @@
 
 > **BioKit computes. Nexus understands.**
 
-Nexus is an AI-native scientific operating system for biology. It orchestrates deterministic bioinformatics (BioKit), scientific knowledge bases, and large language models into a single interpretation layer that augments — never replaces — scientifically validated computation.
+Nexus is an AI-native interpretation layer for biology. It orchestrates
+deterministic bioinformatics (BioKit), scientific knowledge sources, and large
+language models into a single workflow that augments — never replaces —
+scientifically validated computation.
 
 ## Prime Directive
 
 > Never replace deterministic biological computation. All biological calculations remain inside BioKit or other validated scientific software. Nexus exists to interpret, validate, explain, reason, retrieve evidence, generate reports, quantify uncertainty, orchestrate workflows, and assist researchers. Never fabricate biological knowledge. Never present speculation as fact.
 
-This directive is enforced architecturally by the [`BioKit`](api/core.md#nexus.core.biokit.BioKit) interface, the only legal boundary between deterministic computation and AI-assisted reasoning in Nexus.
+This boundary is enforced architecturally by the [`BioKit`](api/core.md#nexus.core.biokit.BioKit) interface between deterministic computation and AI-assisted reasoning in Nexus.
 
 ## What Nexus is
 
-- An AI-native scientific OS for biology
-- An interpretation layer over BioKit
-- A literature-grounded reasoning system
+- An AI-native interpretation layer over BioKit
+- A literature-grounded retrieval and reasoning framework
 - A multi-agent orchestration platform
-- A reproducibility-first research tool
+- A reproducibility-oriented research tool
 
 ## What Nexus is not
 
@@ -37,16 +39,16 @@ This directive is enforced architecturally by the [`BioKit`](api/core.md#nexus.c
 ## Installation
 
 ```bash
-pip install nexus-bii
+git clone https://github.com/227182038-rgb/BioNexus-Flagship.git
+cd BioNexus-Flagship
+pip install -e ".[dev]"
 
 # Or with specific LLM providers:
-pip install "nexus-bii[openai,anthropic]"
-
-# Or from source for development:
-git clone https://github.com/nexus-bii/nexus.git
-cd nexus
-pip install -e ".[dev]"
+pip install -e ".[openai,anthropic]"
 ```
+
+BioNexus is not currently published as a separate `nexus` package on PyPI; use
+the repository or a built wheel.
 
 ## Quickstart
 
@@ -62,6 +64,9 @@ for citation in result.citations:
     print(f"  - {citation}")
 ```
 
+`DummyProvider` echoes prompts for offline tests and demos. Configure a real
+provider (for example `OpenAIProvider`) for model-generated interpretations.
+
 ## License
 
-Apache License 2.0. See [the repository](https://github.com/nexus-bii/nexus) for the full text.
+Apache License 2.0. See [the repository](https://github.com/227182038-rgb/BioNexus-Flagship) for the full text.

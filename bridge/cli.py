@@ -3,7 +3,7 @@
 Commands
 --------
 - ``bionexus biokit <subcommand>`` — BioKit 2.0 commands (gc, orfs, translate, version)
-- ``bionexus nexus <subcommand>`` — NEXUS commands (interpret, validate, report)
+- ``bionexus nexus <subcommand>`` — NEXUS commands (interpret, agents)
 - ``bionexus run <program> --inputs <json>`` — run a BioKit program via the bridge
 - ``bionexus programs`` — list all registered BioKit programs
 - ``bionexus version`` — print the BioNexus platform version
@@ -40,7 +40,7 @@ except ImportError:  # pragma: no cover
 if typer is not None:
     app: Any = typer.Typer(
         name="bionexus",
-        help="BioNexus — BioKit computes. Nexus understands.",
+        help="BioNexus - BioKit computes. Nexus understands.",
         no_args_is_help=True,
         rich_markup_mode="rich",
         pretty_exceptions_show_locals=False,
