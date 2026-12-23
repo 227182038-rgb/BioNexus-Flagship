@@ -109,11 +109,11 @@ nexus = "nexus.cli.main:app"
 bionexus = "bridge.cli:app"
 
 [project.urls]
-Homepage = "https://github.com/227182038-rgb/BioNexus"
-Documentation = "https://227182038-rgb.github.io/BioNexus/"
-Repository = "https://github.com/227182038-rgb/BioNexus"
-Issues = "https://github.com/227182038-rgb/BioNexus/issues"
-Changelog = "https://github.com/227182038-rgb/BioNexus/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/227182038-rgb/BioNexus-Flagship"
+Documentation = "https://227182038-rgb.github.io/BioNexus-Flagship/"
+Repository = "https://github.com/227182038-rgb/BioNexus-Flagship"
+Issues = "https://github.com/227182038-rgb/BioNexus-Flagship/issues"
+Changelog = "https://github.com/227182038-rgb/BioNexus-Flagship/blob/main/CHANGELOG.md"
 
 [tool.hatch.build.targets.wheel]
 packages = ["biokit", "nexus", "bridge"]
