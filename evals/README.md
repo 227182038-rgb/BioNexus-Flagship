@@ -39,7 +39,7 @@ are treated as subsets of actual outputs; lists must match in length and order.
 ## Running
 
 ```powershell
-D:\bnx-audit-venv312\Scripts\python.exe -m evals.run_eval
+python -m evals.run_eval
 ```
 
 The harness:
