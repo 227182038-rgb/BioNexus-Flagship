@@ -58,9 +58,12 @@ def parse_blast_xml(path: str | Path) -> list[BlastRecord]:
     if not p.exists():
         raise InvalidFormatError(f"file not found: {p}")
     try:
+        # SCI-006: NCBI BLAST XML ships with a DOCTYPE referencing an external
+        # DTD. Allow the DOCTYPE declaration but forbid entity declarations and
+        # external entity references, which are the XXE/expansion vectors.
         tree = DefusedET.parse(
             str(p),
-            forbid_dtd=True,
+            forbid_dtd=False,
             forbid_entities=True,
             forbid_external=True,
         )

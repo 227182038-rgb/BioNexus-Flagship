@@ -86,9 +86,12 @@ class PubMedClient(KnowledgeClient):
 
     def _parse_articles(self, xml_text: str) -> list[KnowledgeRecord]:
         try:
+            # SCI-006: NCBI PubMed XML includes a DOCTYPE referencing an
+            # external DTD. Allow the DOCTYPE but forbid entity declarations
+            # and external entity references (the XXE/expansion vectors).
             root = DefusedET.fromstring(
                 xml_text,
-                forbid_dtd=True,
+                forbid_dtd=False,
                 forbid_entities=True,
                 forbid_external=True,
             )
