@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "name": "bionexus-offline-eval",
+  "version": "1.0.0",
+  "description": "Deterministic offline evaluation cases for BioKit computations and NEXUS AI-reliability scaffolding (grounding, citations, injection screening, dual-use screening, and interpretation confidence wiring).",
+  "created": "2026-12-23",
+  "license": "Apache-2.0",
+  "case_count": 30,
+  "categories": [
+    "biokit",
+    "citations",
+    "dual_use",
+    "grounding",
+    "injection",
+    "interpretation"
+  ],
+  "dataset_file": "dataset.jsonl",
+  "dataset_sha256": "81f6ba4d9f1bb156d6883a0870db072fa8dd5540c6b26f347a06eaaac82f08ad",
+  "checksum_file": "checksums.sha256",
+  "provenance": {
+    "source": "Synthetic cases authored for the BioNexus audit finding EVAL-001.",
+    "golden_outputs": "Expected values were derived from independent reasoning and verified against deterministic BioKit/NEXUS behavior; no live LLM calls or network access are used.",
+    "randomness": "None; every case is fixed and deterministic."
+  },
+  "intended_use": "Offline regression evaluation and CI gating of deterministic BioKit outputs and AI-reliability post-checks.",
+  "limitations": [
+    "Does not measure live LLM answer quality; provider-backed evaluation requires credentials and human review (HR-002).",
+    "Small synthetic dataset, not a clinical, regulatory, or benchmark-grade corpus.",
+    "Evaluates deterministic post-checks and scaffolding rather than model reasoning."
+  ]
+}
