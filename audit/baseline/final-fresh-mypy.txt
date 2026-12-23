@@ -1,0 +1,3 @@
+pyproject.toml: note: unused section(s): module = ['Bio.Graphics.GenomeDiagram.*', 'Bio.SearchIO.*', 'jinja2.*', 'matplotlib.figure.*', 'matplotlib.pyplot.*', 'numpy.typing.*', 'reportlab.*', 'rich.console.*', 'rich.table.*', 'seaborn.*', 'structlog.*', 'tests.*']
+Success: no issues found in 249 source files
+[exit=0]
