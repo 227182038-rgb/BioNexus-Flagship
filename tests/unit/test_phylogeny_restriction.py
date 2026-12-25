@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from biokit.phylogeny import (
     UPGMA,
     Tree,
@@ -49,7 +50,7 @@ class TestUPGMA:
 
     def test_build_tree(self):
         taxa = ["A", "B", "C"]
-        matrix = [[0, 1, 2], [1, 0, 3], [2, 3, 0]]
+        matrix = [[0.0, 1.0, 2.0], [1.0, 0.0, 3.0], [2.0, 3.0, 0.0]]
         tree = UPGMA().build(taxa, matrix)
         assert tree.num_leaves == 3
 
@@ -74,7 +75,7 @@ class TestUPGMAUltrametricRegression:
 
     def test_docstring_example_is_ultrametric(self):
         taxa = ["A", "B", "C"]
-        matrix = [[0, 1, 2], [1, 0, 3], [2, 3, 0]]
+        matrix = [[0.0, 1.0, 2.0], [1.0, 0.0, 3.0], [2.0, 3.0, 0.0]]
         tree = UPGMA().build(taxa, matrix)
         depths = self._leaf_depths(tree)
         assert len(set(depths.values())) == 1, depths
@@ -83,7 +84,7 @@ class TestUPGMAUltrametricRegression:
         # Merges: (A,B) at d=1 -> h=0.5; (AB,C) at d=2.5 -> h=1.25.
         # Expected: C leaf branch 1.25, internal branch 0.75, A/B leaf 0.5.
         taxa = ["A", "B", "C"]
-        matrix = [[0, 1, 2], [1, 0, 3], [2, 3, 0]]
+        matrix = [[0.0, 1.0, 2.0], [1.0, 0.0, 3.0], [2.0, 3.0, 0.0]]
         tree = UPGMA().build(taxa, matrix)
         depths = self._leaf_depths(tree)
         assert abs(depths["C"] - 1.25) < 1e-9, depths
@@ -109,13 +110,14 @@ class TestUPGMAUltrametricRegression:
             tree = UPGMA().build(taxa, [[float(v) for v in row] for row in M])
             depths = self._leaf_depths(tree)
             assert len(set(depths.values())) == 1, depths
-            # scipy reference produces the same number of merges
+            # scipy reference produces the same merges and merge heights
             Z = linkage(squareform(M, checks=False), method="average")
             assert Z.shape[0] == k - 1
-        t1 = parse_newick("((A,B),C);")
-        t2 = parse_newick("((A,B),C);")
-        tree1 = Tree(root=t1)
-        tree2 = Tree(root=t2)
+            assert max(depths.values()) == pytest.approx(float(Z[-1, 2]) / 2.0, abs=1e-9)
+
+    def test_robinson_foulds_identical_trees_is_zero(self):
+        tree1 = Tree(root=parse_newick("((A,B),C);"))
+        tree2 = Tree(root=parse_newick("((A,B),C);"))
         assert robinson_foulds_distance(tree1, tree2) == 0
 
     def test_different_trees(self):

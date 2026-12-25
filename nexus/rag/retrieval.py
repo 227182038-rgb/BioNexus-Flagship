@@ -1,4 +1,4 @@
-"""Retrieval — query an index and return ranked, cited results."""
+"""EXPERIMENTAL: Retrieval — lexical TF-IDF ranking without an IR quality benchmark."""
 
 from __future__ import annotations
 
@@ -94,3 +94,6 @@ class Retriever:
 
 
 __all__ = ["RetrievalResult", "Retriever"]
+
+EXPERIMENTAL = True
+EXPERIMENTAL_REASON = "lexical TF-IDF retrieval without an IR quality benchmark"

@@ -1,0 +1,17 @@
+[
+  {
+    "name": "benchmark_timings",
+    "caption": "Mean benchmark timings from the audit environment (single Windows 11 machine, Python 3.12.10; not a cross-platform baseline). DNA reverse complement (1 kb): 77.75 microseconds. Needleman-Wunsch (100 bp x 100 bp): 4.65 ms. De Bruijn assembly (1,000 reads): 63.99 ms. N50 (10,000 contigs): 1.28 ms. Source: bionexus/audit/PROGRESS.md, bionexus/tests/benchmarks/test_benchmarks.py.",
+    "data_source": "bionexus/tests/benchmarks/test_benchmarks.py"
+  },
+  {
+    "name": "coverage_summary",
+    "caption": "Line coverage 78.44% (coverage gate 65%) over biokit, nexus, and bridge packages; 648 tests passing across unit, nexus, integration, property, differential, eval, and benchmark test directories. Source: bionexus/audit/PROGRESS.md.",
+    "data_source": "bionexus/audit/PROGRESS.md"
+  },
+  {
+    "name": "reproducibility_stability",
+    "caption": "Fingerprint stability across N=5 runs for all 23 registered BioKit programs: unique_fps = 1 per program (P1 determinism). Changing any input component changes the content fingerprint (P2 content-addressed evidence). Source: bionexus/benchmarks/reproducibility.py, bionexus/tests/unit/test_fingerprint_stability.py.",
+    "data_source": "bionexus/benchmarks/reproducibility.py"
+  }
+]

@@ -8,6 +8,60 @@ from numpy.typing import NDArray
 
 from biokit.exceptions import StructuralError
 from biokit.structural.loader import iter_atoms
+from biokit.structural.models import AtomInfo
+
+_AtomIdentity = tuple[int, str, str, str, str, str]
+
+
+def _identity(atom: AtomInfo) -> _AtomIdentity:
+    return (
+        atom.model_id,
+        atom.chain_id,
+        atom.residue_id,
+        atom.insertion_code,
+        atom.atom_name,
+        atom.altloc,
+    )
+
+
+def _matched_coordinates(
+    structure_a: Structure,
+    structure_b: Structure,
+    atom_filter: str,
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """Return coordinates paired by atom identity, not by iteration order."""
+    a = [atom for atom in iter_atoms(structure_a) if atom.atom_name == atom_filter]
+    b = [atom for atom in iter_atoms(structure_b) if atom.atom_name == atom_filter]
+    if len(a) != len(b):
+        raise StructuralError(f"atom count mismatch: {len(a)} vs {len(b)} for {atom_filter!r}")
+
+    b_by_identity: dict[_AtomIdentity, AtomInfo] = {}
+    for atom in b:
+        key = _identity(atom)
+        if key in b_by_identity:
+            raise StructuralError(f"duplicate atom identity in structure B: {key!r}")
+        b_by_identity[key] = atom
+
+    paired_a: list[NDArray[np.float64]] = []
+    paired_b: list[NDArray[np.float64]] = []
+    for atom in a:
+        key = _identity(atom)
+        partner = b_by_identity.pop(key, None)
+        if partner is None:
+            raise StructuralError(
+                f"atom identity mismatch for {atom_filter!r}: {key!r} is absent from structure B"
+            )
+        paired_a.append(atom.coord)
+        paired_b.append(partner.coord)
+
+    if b_by_identity:
+        raise StructuralError(
+            f"atom identity mismatch for {atom_filter!r}: structure B has unmatched atoms"
+        )
+    return (
+        np.array(paired_a, dtype=np.float64),
+        np.array(paired_b, dtype=np.float64),
+    )
 
 
 def distance_matrix(structure: Structure, atom_filter: str | None = "CA") -> NDArray[np.float64]:
@@ -24,17 +78,12 @@ def distance_matrix(structure: Structure, atom_filter: str | None = "CA") -> NDA
 
 
 def rmsd(structure_a: Structure, structure_b: Structure, atom_filter: str = "CA") -> float:
-    """RMSD between two structures (filtered atoms must match in count)."""
-    a = [a for a in iter_atoms(structure_a) if a.atom_name == atom_filter]
-    b = [a for a in iter_atoms(structure_b) if a.atom_name == atom_filter]
-    if len(a) != len(b):
-        raise StructuralError(f"atom count mismatch: {len(a)} vs {len(b)} for {atom_filter!r}")
-    if not a:
+    """RMSD between identity-matched atoms in two structures."""
+    ac, bc = _matched_coordinates(structure_a, structure_b, atom_filter)
+    if ac.size == 0:
         return 0.0
-    ac: NDArray[np.float64] = np.array([x.coord for x in a], dtype=np.float64)
-    bc: NDArray[np.float64] = np.array([x.coord for x in b], dtype=np.float64)
     diff = ac - bc
-    return float(np.sqrt((diff * diff).sum() / len(a)))
+    return float(np.sqrt((diff * diff).sum() / len(ac)))
 
 
 def kabsch_rmsd(
@@ -42,15 +91,10 @@ def kabsch_rmsd(
     structure_b: Structure,
     atom_filter: str = "CA",
 ) -> float:
-    """RMSD after optimal Kabsch superposition."""
-    a = [a for a in iter_atoms(structure_a) if a.atom_name == atom_filter]
-    b = [a for a in iter_atoms(structure_b) if a.atom_name == atom_filter]
-    if len(a) != len(b):
-        raise StructuralError(f"atom count mismatch: {len(a)} vs {len(b)} for {atom_filter!r}")
-    if not a:
+    """RMSD after optimal Kabsch superposition of identity-matched atoms."""
+    ac, bc = _matched_coordinates(structure_a, structure_b, atom_filter)
+    if ac.size == 0:
         return 0.0
-    ac: NDArray[np.float64] = np.array([x.coord for x in a], dtype=np.float64)
-    bc: NDArray[np.float64] = np.array([x.coord for x in b], dtype=np.float64)
     a_centroid = ac.mean(axis=0)
     b_centroid = bc.mean(axis=0)
     a2 = ac - a_centroid
@@ -62,7 +106,7 @@ def kabsch_rmsd(
     rotation = vh.T @ sign @ u.T
     a_aligned = a2 @ rotation.T
     diff = a_aligned - b2
-    return float(np.sqrt((diff * diff).sum() / len(a)))
+    return float(np.sqrt((diff * diff).sum() / len(ac)))
 
 
 __all__ = ["distance_matrix", "kabsch_rmsd", "rmsd"]

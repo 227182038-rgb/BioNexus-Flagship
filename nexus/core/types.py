@@ -86,13 +86,15 @@ class Evidence(BaseModel):
     @field_validator("fingerprint")
     @classmethod
     def _compute_fingerprint(cls, v: str, info: Any) -> str:
-        # The fingerprint is normally set by the factory; if it's empty
-        # or wrong, recompute from source_uri + content.
+        # The fingerprint is SHA-256 of (source_uri + NUL + content).
+        # An omitted/empty value is computed; a supplied value must match.
         values = info.data
         src = values.get("source_uri", "")
         content = values.get("content", "")
         expected = _fingerprint(f"{src}\x00{content}")
-        return v or expected
+        if v and v != expected:
+            raise ValueError("fingerprint does not match source_uri + content")
+        return expected
 
 
 # ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ

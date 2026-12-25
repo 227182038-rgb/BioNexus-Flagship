@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-import xml.etree.ElementTree as ET
+from xml.etree.ElementTree import ParseError
 
-from nexus.knowledge.base import KnowledgeClient, KnowledgeError, KnowledgeRecord, KnowledgeSource
+from defusedxml import ElementTree as DefusedET
+from defusedxml.common import DefusedXmlException
+
 from nexus.core.exceptions import PubMedError
+from nexus.knowledge.base import KnowledgeClient, KnowledgeRecord, KnowledgeSource
 
 
 class PubMedClient(KnowledgeClient):
@@ -83,8 +86,16 @@ class PubMedClient(KnowledgeClient):
 
     def _parse_articles(self, xml_text: str) -> list[KnowledgeRecord]:
         try:
-            root = ET.fromstring(xml_text)
-        except ET.ParseError as exc:
+            # SCI-006: NCBI PubMed XML includes a DOCTYPE referencing an
+            # external DTD. Allow the DOCTYPE but forbid entity declarations
+            # and external entity references (the XXE/expansion vectors).
+            root = DefusedET.fromstring(
+                xml_text,
+                forbid_dtd=False,
+                forbid_entities=True,
+                forbid_external=True,
+            )
+        except (ParseError, DefusedXmlException) as exc:
             raise PubMedError(f"Failed to parse PubMed XML: {exc}") from exc
 
         records: list[KnowledgeRecord] = []

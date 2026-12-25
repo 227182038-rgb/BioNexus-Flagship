@@ -3,7 +3,7 @@
 Commands
 --------
 - ``bionexus biokit <subcommand>`` — BioKit 2.0 commands (gc, orfs, translate, version)
-- ``bionexus nexus <subcommand>`` — NEXUS commands (interpret, validate, report)
+- ``bionexus nexus <subcommand>`` — NEXUS commands (interpret, agents)
 - ``bionexus run <program> --inputs <json>`` — run a BioKit program via the bridge
 - ``bionexus programs`` — list all registered BioKit programs
 - ``bionexus version`` — print the BioNexus platform version
@@ -40,7 +40,7 @@ except ImportError:  # pragma: no cover
 if typer is not None:
     app: Any = typer.Typer(
         name="bionexus",
-        help="BioNexus — BioKit computes. Nexus understands.",
+        help="BioNexus - BioKit computes. Nexus understands.",
         no_args_is_help=True,
         rich_markup_mode="rich",
         pretty_exceptions_show_locals=False,
@@ -69,6 +69,7 @@ def _version() -> None:
 
 def _programs() -> None:
     """List all registered BioKit programs available through the bridge."""
+    from biokit.experimental import is_experimental_program
     from rich.console import Console
     from rich.table import Table
 
@@ -77,11 +78,13 @@ def _programs() -> None:
     console = Console()
     table = Table(title="Registered BioKit Programs")
     table.add_column("Name", style="cyan")
+    table.add_column("Status", style="yellow", no_wrap=True)
     table.add_column("Description", style="white")
     for name in BioKitProgramRegistry.list_programs():
         cls = BioKitProgramRegistry.get(name)
         doc = (cls.__doc__ or "").strip().split("\n")[0]
-        table.add_row(name, doc)
+        status = "EXPERIMENTAL" if is_experimental_program(name) else "stable"
+        table.add_row(name, status, doc)
     console.print(table)
 
 
@@ -90,6 +93,7 @@ def _run(
     inputs: Annotated[str, Any] = "{}",
 ) -> None:
     """Run a BioKit program through the bridge and print the JSON output."""
+    from biokit.experimental import is_experimental_program
     from rich.console import Console
 
     from bridge.biokit_programs import BioKitProgramRegistry
@@ -112,6 +116,11 @@ def _run(
         console.print(f"Available: {', '.join(BioKitProgramRegistry.list_programs())}")
         raise SystemExit(1) from exc
 
+    if is_experimental_program(program):
+        Console(stderr=True).print(
+            f"[yellow]EXPERIMENTAL:[/yellow] {program} uses unvalidated heuristics; "
+            "see audit/HUMAN_REVIEW.md."
+        )
     console.print_json(json.dumps(output.outputs, default=str))
 
 

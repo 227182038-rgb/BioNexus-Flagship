@@ -13,15 +13,15 @@ def test_alias_resolver_register_and_resolve() -> None:
 
     match = resolver.resolve("p53")
     assert match is not None
-    assert match.canonical_id == "UNIPROT:P04637"
+    assert match.canonical_id == "uniprot:p04637"
 
     match_tp53 = resolver.resolve("TP53")
     assert match_tp53 is not None
-    assert match_tp53.canonical_id == "UNIPROT:P04637"
+    assert match_tp53.canonical_id == "uniprot:p04637"
 
-    aliases = resolver.get_aliases("UNIPROT:P04637")
-    assert "P53" in aliases
-    assert "TP53" in aliases
+    aliases = resolver.aliases_for("UNIPROT:P04637")
+    assert "p53" in aliases
+    assert "tp53" in aliases
 
 
 def test_alias_resolver_empty_canonical_id() -> None:

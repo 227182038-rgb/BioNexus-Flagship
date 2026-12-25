@@ -17,8 +17,8 @@ from typing import Any
 
 import httpx
 
-from nexus.rag.indexing import Document
 from nexus.core.exceptions import KnowledgeError
+from nexus.rag.indexing import Document
 
 
 class KnowledgeSource(str, Enum):
@@ -95,9 +95,9 @@ class KnowledgeClient(abc.ABC):
             headers: dict[str, str] = {}
 
             if self._email:
-                headers["User-Agent"] = f"Nexus-BII/0.1 ({self._email})"
+                headers["User-Agent"] = f"BioNexus/1.0 ({self._email})"
             else:
-                headers["User-Agent"] = "Nexus-BII/0.1"
+                headers["User-Agent"] = "BioNexus/1.0"
 
             self._client = httpx.AsyncClient(
                 base_url=self.base_url,

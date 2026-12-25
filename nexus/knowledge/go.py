@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from nexus.knowledge.base import KnowledgeClient, KnowledgeError, KnowledgeRecord, KnowledgeSource
 from nexus.core.exceptions import GOError
+from nexus.knowledge.base import KnowledgeClient, KnowledgeError, KnowledgeRecord, KnowledgeSource
 
 
 class GOClient(KnowledgeClient):

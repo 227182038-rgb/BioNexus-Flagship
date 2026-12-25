@@ -2,7 +2,7 @@
 
 This module imports the ``openai`` SDK only at call time, so the SDK is
 not required to import Nexus or to use other providers. Install with
-``pip install nexus-bii[openai]``.
+``pip install "bionexus-platform[openai]"``.
 """
 
 from __future__ import annotations
@@ -13,8 +13,10 @@ from nexus.providers.base import (
     BaseLLMProvider,
     LLMMessage,
     LLMResponse,
+    ProviderAuthError,
     ProviderError,
     ProviderNotAvailableError,
+    ProviderTimeoutError,
 )
 
 
@@ -36,7 +38,7 @@ class OpenAIProvider(BaseLLMProvider):
             from openai import OpenAI
         except ImportError as exc:
             raise ProviderNotAvailableError(
-                "openai SDK not installed. Install with: pip install nexus-bii[openai]"
+                "openai SDK not installed. Install with: pip install \"bionexus-platform[openai]\""
             ) from exc
         kwargs: dict[str, Any] = {}
         if self._api_key:
@@ -64,21 +66,28 @@ class OpenAIProvider(BaseLLMProvider):
                 timeout=timeout,
                 **kwargs,
             )
+        except TimeoutError as exc:
+            raise ProviderTimeoutError(f"OpenAI request timed out: {exc}") from exc
         except Exception as exc:
+            if getattr(exc, "status_code", None) in (401, 403):
+                raise ProviderAuthError(f"OpenAI authentication failed: {exc}") from exc
             raise ProviderError(f"OpenAI request failed: {exc}") from exc
 
-        choice = response.choices[0]
-        content = choice.message.content or ""
-        usage = response.usage
-        return LLMResponse(
-            content=content,
-            model=self.model,
-            provider=self.name,
-            prompt_tokens=usage.prompt_tokens if usage else 0,
-            completion_tokens=usage.completion_tokens if usage else 0,
-            finish_reason=choice.finish_reason,
-            raw=response.model_dump() if hasattr(response, "model_dump") else {},
-        )
+        try:
+            choice = response.choices[0]
+            content = choice.message.content or ""
+            usage = response.usage
+            return LLMResponse(
+                content=content,
+                model=self.model,
+                provider=self.name,
+                prompt_tokens=usage.prompt_tokens if usage else 0,
+                completion_tokens=usage.completion_tokens if usage else 0,
+                finish_reason=choice.finish_reason,
+                raw=response.model_dump() if hasattr(response, "model_dump") else {},
+            )
+        except (AttributeError, IndexError, KeyError, TypeError) as exc:
+            raise ProviderError(f"OpenAI returned a malformed response: {exc}") from exc
 
 
 __all__ = ["OpenAIProvider"]

@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import pytest
-
 from nexus.fusion.engine import FusionEngine
-from nexus.fusion.models import BiomedicalEntity
 from nexus.knowledge.base import KnowledgeClient, KnowledgeRecord, KnowledgeSource
 
 

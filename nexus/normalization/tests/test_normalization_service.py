@@ -18,5 +18,5 @@ def test_normalization_service_alias_registration() -> None:
         ontology_terms=["GO:0006915"],
     )
     res = resolver.normalize(e)
-    assert res.entity.canonical_id == "UNIPROT:P04637"
+    assert res.entity.canonical_id == "uniprot:P04637"
     assert "GO:0006915" in res.entity.ontology_terms

@@ -1,0 +1,8 @@
+Found 1 known vulnerability in 1 package
+Name   Version ID              Fix Versions
+------ ------- --------------- ------------
+pillow 13.0.0  CVE-2026-137940
+
+Name              Skip Reason
+----------------- --------------------------------------------------------------------------------
+bionexus-platform Dependency not found on PyPI and could not be audited: bionexus-platform (1.0.0)

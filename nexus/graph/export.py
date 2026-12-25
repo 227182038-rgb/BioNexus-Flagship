@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 from .graph import KnowledgeGraph
 
@@ -14,7 +15,7 @@ class GraphExporter:
     def __init__(self, graph: KnowledgeGraph) -> None:
         self.graph = graph
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "nodes": [
                 {

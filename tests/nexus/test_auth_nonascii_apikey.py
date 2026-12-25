@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
-
 from nexus.api.app import app
 from nexus.core.config import config
 

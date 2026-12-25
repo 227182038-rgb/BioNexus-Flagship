@@ -1,10 +1,10 @@
 site_name: BioKit 2.0
-site_description: A market-competitive Python toolkit for biological sequence analysis, genomics, structural bioinformatics, population genetics, CRISPR design, phylogenetics, and ML for biology.
-site_author: BioKit Contributors
-site_url: https://227182038-rgb.github.io/Python-for-Biology/
+site_description: Deterministic bioinformatics toolkit for biological sequence analysis, genomics, structural bioinformatics, population genetics, primer and CRISPR helpers, phylogenetics, and ML utilities for biology.
+site_author: BioNexus Contributors
+site_url: https://227182038-rgb.github.io/BioNexus-Flagship/
 
-repo_url: https://github.com/227182038-rgb/Python-for-Biology
-repo_name: 227182038-rgb/Python-for-Biology
+repo_url: https://github.com/227182038-rgb/BioNexus-Flagship
+repo_name: 227182038-rgb/BioNexus-Flagship
 
 theme:
   name: material
@@ -59,6 +59,7 @@ nav:
   - Home: index.md
   - Installation: installation.md
   - Quick Start: quickstart.md
+  - EXPERIMENTAL Features: experimental.md
   - Guide:
       - Sequences: guide/sequences.md
       - I/O: guide/io.md

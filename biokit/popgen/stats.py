@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections import Counter, defaultdict
+from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from itertools import combinations
 
@@ -58,6 +58,45 @@ def hardy_weinberg_test(genotypes: Iterable[Genotype]) -> tuple[float, float]:
     return float(chi2), float(p)
 
 
+def _allele_components(
+    allele: str,
+    pop_lists: list[list[Genotype]],
+    n_per_pop: list[int],
+    n_total: int,
+    n_bar: float,
+    n_c: float,
+    r: int,
+) -> tuple[float, float, float]:
+    """Return the Weir-Cockerham (a, b, c) components for one allele."""
+    p_per_pop: list[float] = []
+    h_per_pop: list[float] = []
+    for pop, n_i in zip(pop_lists, n_per_pop, strict=False):
+        if n_i == 0:
+            p_per_pop.append(0.0)
+            h_per_pop.append(0.0)
+            continue
+        allele_count = sum(gt.count(allele) for gt in pop)
+        p_per_pop.append(allele_count / (2 * n_i))
+        h_per_pop.append(sum(1 for gt in pop if gt[0] != gt[1]) / n_i)
+    p_bar = sum(p * n for p, n in zip(p_per_pop, n_per_pop, strict=False)) / n_total
+    s2 = sum(n * (p - p_bar) ** 2 for p, n in zip(p_per_pop, n_per_pop, strict=False)) / (
+        (r - 1) * n_bar
+    )
+    h_bar = sum(h * n for h, n in zip(h_per_pop, n_per_pop, strict=False)) / n_total
+    a_num = (
+        n_bar
+        / n_c
+        * (s2 - (1 / (n_bar - 1)) * (p_bar * (1 - p_bar) - (r - 1) / r * s2 - h_bar / 4))
+    )
+    b_num = (
+        n_bar
+        / (n_bar - 1)
+        * (p_bar * (1 - p_bar) - (r - 1) / r * s2 - (1 - 2 * n_bar) / (4 * n_bar) * h_bar)
+    )
+    c_num = h_bar / 2
+    return a_num, b_num, c_num
+
+
 def weir_cockerham_fst(populations: Sequence[Iterable[Genotype]]) -> float:
     """F_ST via Weir & Cockerham (1984).
 
@@ -78,41 +117,22 @@ def weir_cockerham_fst(populations: Sequence[Iterable[Genotype]]) -> float:
         raise PopGenError("no alleles observed")
     if len(alleles) == 1:
         return 0.0
-    a = alleles[0]
     r = len(pop_lists)
     n_per_pop = [len(p) for p in pop_lists]
     n_total = sum(n_per_pop)
     n_bar = n_total / r
-    p_per_pop: list[float] = []
-    h_per_pop: list[float] = []
-    for pop, n_i in zip(pop_lists, n_per_pop, strict=False):
-        if n_i == 0:
-            p_per_pop.append(0.0)
-            h_per_pop.append(0.0)
-            continue
-        ac: Counter[str] = Counter()
-        for gt in pop:
-            ac[gt[0]] += 1
-            ac[gt[1]] += 1
-        p_per_pop.append(ac[a] / (2 * n_i))
-        h_per_pop.append(sum(1 for gt in pop if gt[0] != gt[1]) / n_i)
-    p_bar = sum(p * n for p, n in zip(p_per_pop, n_per_pop, strict=False)) / n_total
-    s2 = sum(n * (p - p_bar) ** 2 for p, n in zip(p_per_pop, n_per_pop, strict=False)) / (
-        (r - 1) * n_bar
-    )
-    h_bar = sum(h * n for h, n in zip(h_per_pop, n_per_pop, strict=False)) / n_total
     n_c = (n_total - sum(n * n for n in n_per_pop) / n_total) / (r - 1)
-    a_num = (
-        n_bar
-        / n_c
-        * (s2 - (1 / (n_bar - 1)) * (p_bar * (1 - p_bar) - (r - 1) / r * s2 - h_bar / 4))
-    )
-    b_num = (
-        n_bar
-        / (n_bar - 1)
-        * (p_bar * (1 - p_bar) - (r - 1) / r * s2 - (1 - 2 * n_bar) / (4 * n_bar) * h_bar)
-    )
-    c_num = h_bar / 2
+
+    # Weir & Cockerham define locus-wide components as the sum over all
+    # alleles.  Selecting a single allele (the old behaviour) makes the
+    # estimate depend on allele labels for multiallelic loci.
+    components = [
+        _allele_components(allele, pop_lists, n_per_pop, n_total, n_bar, n_c, r)
+        for allele in alleles
+    ]
+    a_num = sum(component[0] for component in components)
+    b_num = sum(component[1] for component in components)
+    c_num = sum(component[2] for component in components)
     denom = a_num + b_num + c_num
     if denom == 0:
         return 0.0

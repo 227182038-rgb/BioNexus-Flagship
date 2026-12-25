@@ -7,14 +7,14 @@ unprotected vs protected endpoints, and non-exposure of secrets.
 from __future__ import annotations
 
 import logging
+
 import pytest
 from fastapi.testclient import TestClient
-
-from nexus.api.app import app, set_nexus, set_bionexus
+from nexus.api.app import app, set_bionexus, set_nexus
+from nexus.application.app import BioNexus
 from nexus.core.config import config
 from nexus.providers.dummy import DummyProvider
 from nexus.sdk import Nexus
-from nexus.application.app import BioNexus
 
 
 @pytest.fixture(autouse=True)
@@ -141,7 +141,7 @@ class TestAPISecurity:
 
     def test_secrets_never_leaked_in_responses_or_errors(self, client: TestClient):
         """Ensure secret values are never reflected in response bodies."""
-        secret = "extremely-confidential-token-xyz99"
+        secret = "extremely-confidential-token-xyz99"  # noqa: S105 - test fixture
         config.api.api_key = secret
 
         # 401 response
@@ -167,7 +167,7 @@ class TestAPISecurity:
 
     def test_secrets_never_logged(self, client: TestClient, caplog):
         """Ensure secret keys are not logged during authentication failures."""
-        secret = "extremely-confidential-token-xyz99"
+        secret = "extremely-confidential-token-xyz99"  # noqa: S105 - test fixture
         config.api.api_key = secret
 
         with caplog.at_level(logging.WARNING, logger="nexus.api"):

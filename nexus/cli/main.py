@@ -6,7 +6,6 @@ import typer
 
 from nexus.application.app import BioNexus
 
-
 app = typer.Typer(
     help="BioNexus Scientific Research Platform"
 )
@@ -17,7 +16,7 @@ bionexus = BioNexus()
 @app.command()
 def analyze(
     query: str,
-):
+) -> None:
     """Analyze a biomedical query."""
 
     report = bionexus.analyze(query)

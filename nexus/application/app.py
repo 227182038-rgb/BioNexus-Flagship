@@ -8,7 +8,8 @@ from typing import Any
 from nexus.core.config import config
 from nexus.core.container import container
 from nexus.core.events import event_bus
-from nexus.core.logging import get_logger, get_correlation_id, set_correlation_id
+from nexus.core.logging import get_correlation_id, get_logger, set_correlation_id
+from nexus.pipeline.context import ScientificAnalysisContext
 from nexus.pipeline.pipeline import BioNexusPipeline
 
 
@@ -33,7 +34,7 @@ class BioNexus:
         self,
         query: str,
         correlation_id: str | None = None,
-    ):
+    ) -> ScientificAnalysisContext:
         """Return the complete reusable scientific analysis context."""
         cid = correlation_id or get_correlation_id()
         set_correlation_id(cid)

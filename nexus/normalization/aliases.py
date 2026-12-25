@@ -7,9 +7,9 @@ layers or external adapters without changing this resolver's core API.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import re
 import unicodedata
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True, slots=True)

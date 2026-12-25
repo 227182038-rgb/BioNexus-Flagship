@@ -15,45 +15,54 @@ Endpoints:
 
 from __future__ import annotations
 
-from typing import Any
+import hmac
 import logging
+import threading
 import uuid
+from collections.abc import Awaitable, Callable
+from typing import Annotated, Any
 
-from fastapi import FastAPI, HTTPException, Request
+from biokit.experimental import is_experimental_program
+from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
-from nexus.providers.dummy import DummyProvider
-from nexus.sdk import Nexus
-from nexus.web.templates import HTML
-from nexus.providers.base import ProviderError
-from nexus.knowledge.base import KnowledgeError
-from nexus.core.exceptions import (
-    ValidationError as BioNexusValidationError,
-    ConfigurationError,
-)
-from nexus.core.logging import get_correlation_id, set_correlation_id
-from nexus.application.app import BioNexus
 from nexus.api.analysis_store import AnalysisStore
-from nexus.graph.edge import EdgeType
 from nexus.api.bionexus_models import (
     BioNexusAnalyzeRequest,
     BioNexusAnalyzeResponse,
-    BioNexusSubject,
-    BioNexusRankedEntity,
+    BioNexusContradiction,
     BioNexusEvidence,
     BioNexusEvidenceResponse,
+    BioNexusGraphEdge,
+    BioNexusGraphNode,
+    BioNexusGraphResponse,
+    BioNexusHypothesis,
     BioNexusLiteratureItem,
     BioNexusLiteratureResponse,
+    BioNexusRankedEntity,
+    BioNexusScientificConfidence,
     BioNexusStructureItem,
     BioNexusStructureResponse,
-    BioNexusHypothesis,
-    BioNexusContradiction,
-    BioNexusScientificConfidence,
-    BioNexusGraphNode,
-    BioNexusGraphEdge,
-    BioNexusGraphResponse,
+    BioNexusSubject,
 )
+from nexus.api.input_paths import sanitize_biokit_inputs
+from nexus.api.rate_limiter import RateLimiter
+from nexus.application.app import BioNexus
+from nexus.core.config import config
+from nexus.core.exceptions import (
+    ConfigurationError,
+)
+from nexus.core.exceptions import (
+    ValidationError as BioNexusValidationError,
+)
+from nexus.core.logging import get_correlation_id, set_correlation_id
+from nexus.knowledge.base import KnowledgeError
+from nexus.providers.base import ProviderError
+from nexus.providers.dummy import DummyProvider
+from nexus.sdk import Nexus
+from nexus.web.templates import HTML
 
 _api_logger = logging.getLogger("nexus.api")
 
@@ -63,12 +72,16 @@ app = FastAPI(
     version="0.1.0",
 )
 
-
-import hmac
-import threading
-
-from nexus.core.config import config
-from nexus.api.rate_limiter import RateLimiter
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 # ── Rate limiting (in-process) ───────────────────────────────────────
@@ -140,7 +153,10 @@ def set_rate_limiter(limiter: RateLimiter | None) -> None:
 
 
 @app.middleware("http")
-async def security_headers_and_auth_middleware(request: Request, call_next):
+async def security_headers_and_auth_middleware(
+    request: Request,
+    call_next: Callable[[Request], Awaitable[Response]],
+) -> Response:
     # Correlation ID handling
     cid = request.headers.get("x-correlation-id") or uuid.uuid4().hex[:12]
     set_correlation_id(cid)
@@ -153,6 +169,32 @@ async def security_headers_and_auth_middleware(request: Request, call_next):
         "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
         "Cache-Control": "no-store",
     }
+
+    # Bound request bodies before authentication or JSON parsing.  Chunked
+    # bodies without Content-Length must be bounded by the ASGI server/proxy;
+    # this check covers ordinary clients and rejects oversized declarations.
+    declared_length = request.headers.get("content-length")
+    if declared_length is not None:
+        try:
+            content_length = int(declared_length)
+        except ValueError:
+            return JSONResponse(
+                status_code=400,
+                content={"error": "Invalid Content-Length.", "correlation_id": cid},
+                headers=security_headers,
+            )
+        if content_length < 0:
+            return JSONResponse(
+                status_code=400,
+                content={"error": "Invalid Content-Length.", "correlation_id": cid},
+                headers=security_headers,
+            )
+        if content_length > config.api.max_request_bytes:
+            return JSONResponse(
+                status_code=413,
+                content={"error": "Request body too large.", "correlation_id": cid},
+                headers=security_headers,
+            )
 
     # If CORS preflight / OPTIONS, bypass authentication
     if request.method == "OPTIONS":
@@ -324,6 +366,21 @@ async def _handle_configuration_error(request: Request, exc: ConfigurationError)
     )
 
 
+@app.exception_handler(Exception)
+async def _handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+    """Return a structured 500 instead of a bare framework error page."""
+    correlation_id = get_correlation_id()
+    _api_logger.error("Unhandled error [%s]: %s", correlation_id, exc, exc_info=True)
+    return JSONResponse(
+        status_code=500,
+        content={
+            "error": "Internal server error.",
+            "correlation_id": correlation_id,
+        },
+        headers={"X-Correlation-ID": correlation_id},
+    )
+
+
 # Process-global Nexus instance. Set via set_nexus() before serving.
 _NEXUS: Nexus | None = None
 
@@ -364,9 +421,24 @@ def get_bionexus() -> BioNexus:
 # ── Request / response models ────────────────────────────────────────
 
 
+_QuestionText = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=20_000),
+]
+_TitleText = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=500),
+]
+_SourceUri = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=2_048),
+]
+_DocumentText = Annotated[str, StringConstraints(min_length=1, max_length=1_000_000)]
+
+
 class InterpretRequest(BaseModel):
-    question: str = Field(..., description="The question to ask.")
-    agent: str = Field("literature", description="Agent to use.")
+    question: _QuestionText = Field(..., description="The question to ask.")
+    agent: str = Field("literature", min_length=1, max_length=100, description="Agent to use.")
     context: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -381,14 +453,14 @@ class InterpretResponse(BaseModel):
 
 
 class ValidateRequest(BaseModel):
-    claim: str
+    claim: _QuestionText
     context: dict[str, Any] = Field(default_factory=dict)
 
 
 class IndexRequest(BaseModel):
-    source_uri: str
-    title: str
-    content: str
+    source_uri: _SourceUri
+    title: _TitleText
+    content: _DocumentText
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -398,7 +470,7 @@ class SearchResponse(BaseModel):
 
 
 class BiokitRequest(BaseModel):
-    program: str
+    program: str = Field(..., min_length=1, max_length=200)
     inputs: dict[str, Any]
 
 
@@ -406,11 +478,12 @@ class BiokitResponse(BaseModel):
     program: str
     outputs: dict[str, Any]
     fingerprint: str
+    experimental: bool = False
 
 
 class ReportRequest(BaseModel):
-    title: str = "Nexus report"
-    questions: list[str] = Field(default_factory=list)
+    title: _TitleText = "Nexus report"
+    questions: list[_QuestionText] = Field(default_factory=list, max_length=100)
 
 
 class ReportResponse(BaseModel):
@@ -501,7 +574,10 @@ def index(req: IndexRequest) -> dict[str, Any]:
 
 
 @app.get("/api/search", response_model=SearchResponse)
-def search(q: str, limit: int = 5) -> SearchResponse:
+def search(
+    q: Annotated[str, Query(min_length=1, max_length=2_000)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 5,
+) -> SearchResponse:
     nx = get_nexus()
     results = nx.retriever.retrieve(q, limit=limit)
     return SearchResponse(
@@ -514,7 +590,8 @@ def search(q: str, limit: int = 5) -> SearchResponse:
 def run_biokit(req: BiokitRequest) -> BiokitResponse:
     nx = get_nexus()
     try:
-        output = nx.run_biokit(req.program, req.inputs)
+        inputs = sanitize_biokit_inputs(req.program, req.inputs)
+        output = nx.run_biokit(req.program, inputs)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=f"BioKit program not found: {req.program}") from exc
     except (ProviderError, KnowledgeError, BioNexusValidationError, ConfigurationError):
@@ -525,18 +602,14 @@ def run_biokit(req: BiokitRequest) -> BiokitResponse:
         program=output.program,
         outputs=output.outputs,
         fingerprint=output.fingerprint,
+        experimental=is_experimental_program(output.program),
     )
 
 
 @app.post("/api/report", response_model=ReportResponse)
 def generate_report(req: ReportRequest) -> ReportResponse:
     nx = get_nexus()
-    interpretations = []
-    for q in req.questions:
-        try:
-            interpretations.append(nx.interpret(q, agent="literature"))
-        except Exception:
-            continue
+    interpretations = [nx.interpret(q, agent="literature") for q in req.questions]
     report = nx.generate_report(req.title, interpretations)
     return ReportResponse(
         title=report.title,

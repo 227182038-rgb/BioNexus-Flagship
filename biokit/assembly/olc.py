@@ -1,4 +1,4 @@
-"""Greedy overlap-layout-consensus assembler."""
+"""EXPERIMENTAL: Greedy overlap-layout-consensus assembler."""
 
 from __future__ import annotations
 
@@ -80,3 +80,6 @@ class OverlapAssembler:
 
 
 __all__ = ["OverlapAssembler"]
+
+EXPERIMENTAL = True
+EXPERIMENTAL_REASON = "greedy overlap-layout-consensus assembler is heuristic"

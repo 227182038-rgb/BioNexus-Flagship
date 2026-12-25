@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1a62f1" />
+  <meta name="description" content="BioNexus Flagship - AI-powered bioinformatics platform for DNA/RNA analysis, protein structure prediction, and genomic insights" />
+  <title>BioNexus Flagship</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%230e7490' d='M50 2L58 38H94L66 58L78 94L50 74L22 94L34 58L6 38h36L50 2z'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles/reset.css" />
+  <link rel="stylesheet" href="/src/styles/theme.css" />
+  <link rel="stylesheet" href="/src/styles/utilities.css" />
+  <link rel="stylesheet" href="/src/styles/components.css" />
+</head>
+<body>
+  <div id="app" class="min-h-screen bg-primary text-primary">
+    <header class="card mb-4" style="margin: 1rem;">
+      <div class="card-body flex items-center justify-between py-4 px-6">
+        <div class="flex items-center gap-3">
+          <svg viewBox="0 0 100 100" class="w-10 h-10" style="fill: var(--color-primary);">
+            <path d="M50 2L58 38H94L66 58L78 94L50 74L22 94L34 58L6 38h36L50 2z"/>
+          </svg>
+          <div>
+            <h1 class="text-2xl font-bold text-primary">BioNexus Flagship</h1>
+            <p class="text-xs text-secondary">BioKit computes. Nexus understands.</p>
+          </div>
+        </div>
+        <nav class="flex items-center gap-4 text-sm">
+          <a href="#/dashboard" class="nav-link text-secondary hover:text-primary transition-colors px-3 py-2 rounded-md">Dashboard</a>
+          <a href="#/analysis" class="nav-link text-secondary hover:text-primary transition-colors px-3 py-2 rounded-md">Analysis</a>
+          <a href="#/biokit" class="nav-link text-secondary hover:text-primary transition-colors px-3 py-2 rounded-md">BioKit</a>
+          <a href="#/nexus" class="nav-link text-secondary hover:text-primary transition-colors px-3 py-2 rounded-md">NEXUS</a>
+          <a href="#/swarm" class="nav-link text-secondary hover:text-primary transition-colors px-3 py-2 rounded-md">Swarm</a>
+          <a href="#/spannercg" class="nav-link text-secondary hover:text-primary transition-colors px-3 py-2 rounded-md">Code Graph</a>
+          <a href="#/results" class="nav-link text-secondary hover:text-primary transition-colors px-3 py-2 rounded-md">Results</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="app-router"></div>
+    </main>
+
+    <footer class="mt-auto py-6 px-6 text-center text-secondary text-sm" style="margin-top: 2rem; background-color: var(--color-surface-secondary); border-top: 1px solid var(--color-surface-border);">
+      <p>BioNexus Flagship v1.0 | BioKit 2.0 + NEXUS Ω | Built for Scientific Discovery</p>
+    </footer>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

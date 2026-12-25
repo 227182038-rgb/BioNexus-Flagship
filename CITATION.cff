@@ -1,13 +1,14 @@
 cff-version: 1.2.0
-message: "If you use BioKit in your research, please cite it as below."
-title: "BioKit 2.0: A market-competitive Python toolkit for biology"
+message: "If you use BioNexus in your research, please cite it as below."
+title: "BioNexus Platform"
 type: software
 authors:
-  - alias: BioKit Contributors
-repository-code: "https://github.com/227182038-rgb/Python-for-Biology"
-license: MIT
-version: "2.0.0"
-date-released: "2025-01-01"
+  - name: "BioNexus Contributors"
+repository-code: "https://github.com/227182038-rgb/BioNexus-Flagship"
+url: "https://github.com/227182038-rgb/BioNexus-Flagship"
+license: Apache-2.0
+version: "1.0.0"
+date-released: "2025-07-30"
 keywords:
   - bioinformatics
   - genomics
@@ -15,3 +16,4 @@ keywords:
   - crispr
   - phylogenetics
   - machine-learning
+  - artificial-intelligence

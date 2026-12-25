@@ -2,12 +2,18 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-358%20passing-brightgreen.svg)](#)
-[![Coverage](https://img.shields.io/badge/coverage-75%25-brightgreen.svg)](#)
+[![Tests](https://img.shields.io/badge/tests-502%20passing-brightgreen.svg)](#)
+[![Coverage](https://img.shields.io/badge/coverage-78%25-brightgreen.svg)](#)
 
 **BioNexus** is a unified platform that pairs **BioKit 2.0** (deterministic
 bioinformatics) with **NEXUS Ω** (AI-native biological interpretation
 intelligence). **BioKit computes. Nexus understands.**
+
+Some algorithms and bridge programs are labelled **EXPERIMENTAL** in code, CLI,
+API responses, and docs; see [`docs/experimental.md`](docs/experimental.md) and
+`biokit/experimental.py`. Test and coverage badges reflect the audit
+environment (Windows 11, Python 3.12.10); see the generated audit reports for
+scope and limitations.
 
 ## Architecture
 
@@ -31,15 +37,15 @@ intelligence). **BioKit computes. Nexus understands.**
                    │
               ┌────▼──────────────────────────────────┐
               │            BRIDGE LAYER               │  ◀── integration
-              │  (22+ BioKitProgram adapters)         │
+              │  (23 BioKitProgram adapters)          │
               └────┬──────────────────────────────────┘
                    │
               ┌────▼──────────────────────────────────┐
               │            BioKit 2.0                 │  ◀── deterministic
-              │  30 modules across 22 subpackages:    │      substrate
-              │  sequence, alignment, assembly, BLAST,│
-              │  primer, CRISPR, popgen, structural,  │
-              │  phylogeny, machine_learning, ...    │
+              │  23 subpackages: sequence, alignment, │      substrate
+              │  assembly, BLAST, primer, CRISPR,     │
+              │  popgen, structural, phylogeny,       │
+              │  machine_learning, ...                │
               └───────────────────────────────────────┘
 ```
 
@@ -51,8 +57,8 @@ as evidence but may not modify them.
 ## Installation
 
 ```bash
-git clone https://github.com/227182038-rgb/BioNexus.git
-cd BioNexus
+git clone https://github.com/227182038-rgb/BioNexus-Flagship.git
+cd BioNexus-Flagship
 pip install -e ".[dev,openai,anthropic,glm,ollama]"
 ```
 
@@ -61,7 +67,7 @@ pip install -e ".[dev,openai,anthropic,glm,ollama]"
 ```python
 from bridge import quickstart
 
-# One call wires NEXUS + BioKit 2.0 together with all 22+ programs registered
+# One call wires NEXUS + BioKit 2.0 together with all 23 registered programs
 nx = quickstart()
 
 # Run a deterministic BioKit calculation
@@ -75,8 +81,8 @@ orfs = nx.run_biokit("find_orfs", {
 })
 print(f"Found {orfs.outputs['count']} ORFs")
 
-# Ask NEXUS to interpret the result (literature-grounded, evidence-cited)
-# (Uses DummyProvider by default — swap in OpenAI/Anthropic/GLM/Ollama for real LLM)
+# Ask NEXUS to interpret the result (offline DummyProvider by default;
+# configure OpenAI/Anthropic/Gemini/GLM/Ollama/OpenRouter for a real LLM)
 result = nx.interpret(
     "What does this GC content suggest about the sequence?",
     agent="literature",
@@ -88,13 +94,13 @@ print(result.answer)
 ## CLI
 
 ```bash
-# BioKit 2.0 commands
-bionexus biokit gc --sequence ATGGCAGGT
-bionexus biokit orfs --sequence ATGGCAGGTGACCCGTGA --min-length 6
-bionexus biokit translate --sequence ATGGCAGGTGACCCGTGA
+# BioKit 2.0 commands (positional sequence)
+bionexus biokit gc ATGGCAGGT
+bionexus biokit orfs ATGGCAGGTGACCCGTGA --min-length 6
+bionexus biokit translate ATGGCAGGTGACCCGTGA
 
-# NEXUS commands
-bionexus nexus interpret --question "What does BRCA1 do?"
+# NEXUS commands (offline DummyProvider)
+bionexus nexus interpret "What does BRCA1 do?"
 bionexus nexus agents
 
 # Bridge commands
@@ -103,6 +109,9 @@ bionexus run gc_content --inputs '{"sequence": "ATGGCAGGT"}'
 bionexus run find_orfs --inputs '{"sequence": "ATGGCAGGTGACCCGTGA", "minimum_length": 6}'
 bionexus version
 ```
+
+The standalone `nexus "QUERY"` command runs the live knowledge workflow and
+requires network access; see [`docs/nexus/cli.md`](docs/nexus/cli.md).
 
 ## Modules
 
@@ -115,18 +124,19 @@ bionexus version
 
 ### NEXUS (AI interpretation layer)
 
-10 subpackages: `core` (engine, orchestrator, BioKit facade),
-`intelligence` (interpretation, validation, reasoning, hypothesis),
-`rag` (indexing, retrieval, ranking, citation), `knowledge` (PubMed, NCBI,
-UniProt, PDB, Ensembl, GO), `providers` (OpenAI, Anthropic, Gemini, GLM,
-Ollama, OpenRouter), `agents` (literature, validation, experiment,
-workflow, report), `memory`, `reports`, `plugins`, `api`.
+19 subpackages: `core` (engine, orchestrator, BioKit facade), `intelligence`
+(interpretation, validation, reasoning, hypothesis), `rag` (indexing,
+retrieval, ranking, citation), `knowledge` (PubMed, NCBI, UniProt, PDB,
+Ensembl, GO), `providers` (OpenAI, Anthropic, Gemini, GLM, Ollama, OpenRouter,
+DummyProvider), `agents` (literature, validation, experiment, workflow,
+report), `memory`, `reports`, `plugins`, `api`, `application`, `cli`, `fusion`,
+`graph`, `normalization`, `pipeline`, `reasoning`, `web`, `workflows`.
 
 ### Bridge (integration layer)
 
-22+ `BioKitProgram` adapters that wrap BioKit 2.0 modules as NEXUS
-deterministic computation programs. Adding a new BioKit module to NEXUS
-= adding one class in `bridge/biokit_programs.py`.
+23 `BioKitProgram` adapters that wrap selected BioKit 2.0 functions as NEXUS
+deterministic computation programs. Adding a new BioKit program to NEXUS
+requires adding one class in `bridge/biokit_programs.py`.
 
 ## License
 

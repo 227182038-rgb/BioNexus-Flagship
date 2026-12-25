@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from nexus.graph.edge import EdgeType
+from nexus.graph.edge import EdgeType, GraphEdge
 from nexus.graph.graph import KnowledgeGraph
 
 
@@ -94,7 +94,7 @@ class HypothesisGenerator:
 
     def _encoding_hypothesis(
         self,
-        edge,
+        edge: GraphEdge,
     ) -> ResearchHypothesis | None:
         source = self.graph.get_node(
             edge.source
@@ -134,7 +134,7 @@ class HypothesisGenerator:
 
     def _literature_hypothesis(
         self,
-        edge,
+        edge: GraphEdge,
     ) -> ResearchHypothesis | None:
         source = self.graph.get_node(
             edge.source
@@ -185,7 +185,7 @@ class HypothesisGenerator:
 
     def _association_hypothesis(
         self,
-        edge,
+        edge: GraphEdge,
     ) -> ResearchHypothesis | None:
         source = self.graph.get_node(
             edge.source
@@ -276,7 +276,7 @@ class HypothesisGenerator:
 
     def _candidate_from_edge(
         self,
-        edge,
+        edge: GraphEdge,
     ) -> ResearchHypothesis | None:
         if edge.relation == EdgeType.ENCODES:
             return self._encoding_hypothesis(
@@ -294,7 +294,7 @@ class HypothesisGenerator:
 
     @staticmethod
     def _edge_confidence(
-        edge,
+        edge: GraphEdge,
     ) -> float:
         return max(
             0.0,

@@ -1,0 +1,9 @@
+Offline eval: 30/30 cases passed (100.00%)
+  biokit: 13/13 (100.00%)
+  citations: 3/3 (100.00%)
+  dual_use: 4/4 (100.00%)
+  grounding: 5/5 (100.00%)
+  injection: 3/3 (100.00%)
+  interpretation: 2/2 (100.00%)
+Thresholds: PASS
+[exit=0]

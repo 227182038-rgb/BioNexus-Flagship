@@ -8,10 +8,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Python deps
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md LICENSE ./
 COPY biokit ./biokit
-RUN pip install --no-cache-dir -e ".[ml,viz]"
+COPY nexus ./nexus
+COPY bridge ./bridge
+RUN pip install --no-cache-dir -e ".[ml,viz,web]"
 
-# Default command runs the CLI
-ENTRYPOINT ["biokit"]
+# Default command runs the unified CLI
+ENTRYPOINT ["bionexus"]
 CMD ["--help"]

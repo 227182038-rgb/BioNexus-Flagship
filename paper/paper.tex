@@ -1,5 +1,5 @@
 % BioNexus: A Unified Platform for Deterministic Bioinformatics and AI-Assisted Biological Interpretation
-% JOSS-style research article draft
+% JOSS-style research article draft (audit-corrected; see audit/FINAL_REPORT.md)
 
 \documentclass[11pt,a4paper]{article}
 \usepackage[utf8]{inputenc}
@@ -34,26 +34,25 @@
 
 \begin{abstract}
 Modern biology research increasingly relies on two complementary computational
-modalities: \emph{deterministic bioinformatics} (sequence alignment, ORF
-finding, primer design, CRISPR guide selection, phylogenetic inference ---
-computations with single correct answers given identical inputs) and
-\emph{AI-assisted interpretation} (literature synthesis, hypothesis ranking,
-natural-language explanation --- probabilistic outputs that must be
-evidence-grounded and uncertainty-quantified). Existing tools address one
-modality or the other, leaving researchers to manually bridge the two. We
-present \textbf{BioNexus}, a unified Apache-2.0 platform that pairs
-\textbf{BioKit 2.0} (30 deterministic bioinformatics modules organised in 22
-subpackages) with \textbf{NEXUS $\Omega$} (an AI-native Biological
-Interpretation Intelligence platform with 10 subpackages) via a
-\textbf{bridge layer} of 23 adapter programs that enforce a strict
-determinism boundary. The platform ships with 275 passing tests, 72\% line
-coverage, a unified CLI, REST API, and an evaluation harness supporting
-four production LLM providers (OpenAI, Anthropic, GLM, Ollama). We
-demonstrate the platform on three canonical biology workflows ---
-literature-grounded ORF interpretation, PCR primer validation, and CRISPR
-guide evaluation --- and argue that the enforced separation between
+modalities: \emph{deterministic bioinformatics} (sequence analysis, alignment,
+ORF finding, parsing, and related computations with single correct answers
+given identical inputs) and \emph{AI-assisted interpretation} (literature
+synthesis, hypothesis ranking, natural-language explanation --- probabilistic
+outputs that must be evidence-grounded and uncertainty-quantified). Existing
+tools address one modality or the other, leaving researchers to manually
+bridge the two. We present \textbf{BioNexus}, a unified Apache-2.0 platform
+that pairs \textbf{BioKit 2.0} (23 deterministic bioinformatics subpackages)
+with \textbf{NEXUS $\Omega$} (an interpretation platform with 19 subpackages)
+via a \textbf{bridge layer} of 23 adapter programs that enforce a
+determinism boundary. In the audit environment (Windows 11, Python 3.12.10)
+the unified test suite passes 502 tests with 78.44\% line coverage, and a
+30-case deterministic offline evaluation harness passes all thresholds. The
+platform ships with a unified CLI, REST API, and optional LLM provider
+adapters; live model quality and cross-platform CI execution are not yet
+independently verified. We argue that the enforced separation between
 deterministic and probabilistic computation is a necessary architectural
-invariant for trustworthy AI in biology.
+invariant for trustworthy AI in biology, while labelling heuristic modules as
+EXPERIMENTAL pending expert review.
 \end{abstract}
 
 \section{Introduction}
@@ -64,8 +63,8 @@ impressive demonstrations but suffers from a recurring failure mode: LLMs
 have single correct answers. A model asked to compute the GC content of a
 sequence, find open reading frames, or design PCR primers may produce
 plausible-sounding but numerically wrong output. The standard remedy ---
-prompt engineering and chain-of-thought --- does not eliminate the problem;
-it merely reduces its frequency.
+prompt engineering and chain-of-thought --- does not eliminate the problem; it
+merely reduces its frequency.
 
 A growing consensus holds that the correct architectural response is not
 to make LLMs better at arithmetic, but to \emph{forbid them from doing it}.
@@ -79,28 +78,30 @@ an evidence ledger that tracks the origin and confidence of every claim.
 \textbf{BioNexus} is our implementation of this architecture. It comprises:
 
 \begin{itemize}
-  \item \textbf{BioKit 2.0}: 30 deterministic bioinformatics modules
-        organised in 22 subpackages, providing sequence manipulation,
-        alignment (Needleman-Wunsch, Smith-Waterman, Gotoh), genome
-        assembly (De Bruijn, OLC), BLAST parsing, primer design with
-        SantaLucia (1998) nearest-neighbour thermodynamics, CRISPR sgRNA
-        design, six-frame ORF finding, population genetics statistics
-        (Hardy-Weinberg, Weir-Cockerham F\textsubscript{ST}, linkage
-        disequilibrium), structural bioinformatics (PDB parsing, RMSD,
-        Kabsch superposition), phylogenetics (UPGMA, Robinson-Foulds),
-        and a from-scratch machine learning module (KNN, K-Means, PCA ---
-        no scikit-learn dependency).
-  \item \textbf{NEXUS $\Omega$}: an AI-native interpretation platform with
-        a central intelligence kernel (evidence ledger, claim graph,
+  \item \textbf{BioKit 2.0}: 23 deterministic bioinformatics subpackages,
+        providing sequence manipulation, alignment (Needleman-Wunsch,
+        Smith-Waterman, Gotoh), assembly helpers (De Bruijn, OLC;
+        EXPERIMENTAL), BLAST parsing, primer design helpers (EXPERIMENTAL;
+        Wallace/GC/nearest-neighbour Tm estimators), CRISPR sgRNA design
+        helpers (EXPERIMENTAL), six-frame ORF finding, population genetics
+        statistics (Hardy-Weinberg, Weir-Cockerham F\textsubscript{ST};
+        linkage disequilibrium EXPERIMENTAL), structural bioinformatics (PDB
+        parsing, RMSD, Kabsch superposition), phylogenetics helpers (UPGMA,
+        Robinson-Foulds; EXPERIMENTAL), and simplified machine-learning
+        utilities (KNN, K-Means, PCA; EXPERIMENTAL).
+  \item \textbf{NEXUS $\Omega$}: an interpretation platform with 19
+        subpackages, including a central kernel (evidence ledger, claim graph,
         uncertainty quantification, governance gates), five agents
         (literature, validation, experiment, workflow, report), RAG
         infrastructure with citation tracking, knowledge source clients
         for PubMed, NCBI, UniProt, PDB, Ensembl, and Gene Ontology,
-        and pluggable LLM providers for OpenAI, Anthropic, Google Gemini,
-        Zhipu GLM, and local Ollama models.
-  \item \textbf{Bridge}: 23 adapter programs that wrap each BioKit module
-        as a NEXUS \texttt{BioKitProgram}, automatically registering its
-        output as deterministic evidence in the ledger.
+        pluggable LLM provider adapters for OpenAI, Anthropic, Google Gemini,
+        Zhipu GLM, Ollama, and OpenRouter, plus a built-in offline
+        \texttt{DummyProvider}.
+  \item \textbf{Bridge}: 23 adapter programs that wrap selected BioKit
+        functions as NEXUS \texttt{BioKitProgram}s, automatically registering
+        their outputs as deterministic evidence in the ledger. The bridge
+        covers a subset of BioKit rather than every module.
 \end{itemize}
 
 \section{Architecture}
@@ -134,8 +135,7 @@ evidence class whose confidence does not decay over time.
                               |
                 +-----------------------------+
                 |       BioKit 2.0            |
-                |  (30 deterministic          |
-                |   bioinformatics modules)   |
+                |  (23 subpackages)           |
                 +-----------------------------+
 \end{verbatim}
 \caption{BioNexus three-layer architecture. The bridge is the only place
@@ -175,53 +175,52 @@ This is enforced at three levels:
 
 \section{Implementation}
 
-BioNexus is implemented in Python 3.10+ with strict type hints throughout.
-The codebase comprises approximately 12,000 lines of Python across 130
-source files. Key engineering choices:
+BioNexus is implemented in Python 3.10+ and comprises approximately 24,000
+lines across 249 Python files in \texttt{biokit}, \texttt{nexus},
+\texttt{bridge}, and \texttt{evals}. Key engineering choices:
 
 \begin{itemize}
-  \item \textbf{Pydantic v2} for all data models, providing serialisation,
-        validation, and JSON schema generation.
+  \item \textbf{Pydantic v2} for NEXUS API/data models and
+        \texttt{@dataclass(slots=True, frozen=True)} value types for BioKit.
   \item \textbf{Hatchling} as the build backend, producing a single wheel
-        that installs all three packages (\texttt{biokit},
+        that installs the three packages (\texttt{biokit},
         \texttt{nexus}, \texttt{bridge}).
-  \item \textbf{Ruff} for linting and formatting with a strict ruleset
-        (pycodestyle, Pyflakes, isort, flake8-bugbear, pyupgrade,
-        ruff-specific, flake8-simplify, flake8-bandit, Perflint).
+  \item \textbf{Ruff} for linting with a strict ruleset (pycodestyle,
+        Pyflakes, isort, flake8-bugbear, pyupgrade, ruff-specific,
+        flake8-simplify, flake8-bandit, Perflint). Formatting is not
+        currently enforced.
+  \item \textbf{mypy} type checking configured for \texttt{nexus},
+        \texttt{bridge}, \texttt{biokit}, and \texttt{evals}.
   \item \textbf{pytest} with coverage gating at 65\% (limited by optional
         LLM provider SDKs that cannot be tested without credentials).
   \item \textbf{Hypothesis} property-based tests for sequence invariants
         (e.g., GC fraction $\in [0,1]$, complement is involutive).
   \item \textbf{pytest-benchmark} for performance regression tests on
         hot paths (De Bruijn assembly, Needleman-Wunsch, reverse
-        complement).
+        complement, N50).
+  \item \textbf{defusedxml} hardening for BLAST and PubMed XML: entity
+        declarations and external references are rejected while benign
+        NCBI DOCTYPE declarations are allowed.
 \end{itemize}
 
 \section{Results}
 
 \subsection{Test suite}
 
-The unified test suite comprises 275 tests across three categories:
-
-\begin{table}[h]
-\centering
-\begin{tabular}{lrr}
-\toprule
-Category & Tests & Coverage \\
-\midrule
-BioKit 2.0 unit + integration & 157 & 82\% \\
-NEXUS unit (agents, engine, RAG) & 88  & 68\% \\
-Bridge + end-to-end integration & 30  & 91\% \\
-\midrule
-Total & 275 & 72\% \\
-\bottomrule
-\end{tabular}
-\caption{Test suite breakdown.}
-\end{table}
+In the audit environment (Windows 11, Python 3.12.10, pytest 9.2.0), the
+unified offline test suite collected and passed 502 tests with 78.44\%
+line coverage (coverage gate 65\%). The suite covers unit tests, NEXUS
+core/API/security tests, integration tests, property-based tests, independent
+differential reference validation with fresh random seeds, AI-reliability
+tests, evaluation-harness tests, and benchmark smoke tests. These numbers are
+single-environment measurements; the OS/Python CI matrix is defined in
+\texttt{.github/workflows/ci.yml} but had not been executed in the local
+audit environment.
 
 \subsection{Benchmark timings}
 
-End-to-end benchmark timings on a single-core Linux VM:
+A single local benchmark run on Windows 11 with Python 3.12.10 measured the
+following mean times (pytest-benchmark; hardware not standardized):
 
 \begin{table}[h]
 \centering
@@ -229,26 +228,27 @@ End-to-end benchmark timings on a single-core Linux VM:
 \toprule
 Operation & Mean time \\
 \midrule
-DNA reverse complement (1 kb) & 42 $\mu$s \\
-Needleman-Wunsch (100 bp $\times$ 100 bp) & 2.3 ms \\
-De Bruijn assembly (1,000 reads) & 40 ms \\
-N50 (10,000 contigs) & 0.7 ms \\
-Bridge dispatch (gc\_content) & 0.3 ms \\
-Bridge dispatch (find\_orfs, 1 kb) & 1.1 ms \\
+DNA reverse complement (1 kb) & 77.75 $\mu$s \\
+Needleman-Wunsch (100 bp $\times$ 100 bp) & 4.65 ms \\
+De Bruijn assembly (1,000 reads) & 63.99 ms \\
+N50 (10,000 contigs) & 1.28 ms \\
 \bottomrule
 \end{tabular}
-\caption{Benchmark timings.}
+\caption{Local benchmark timings (single Windows 11 machine; not a
+cross-platform or multi-machine baseline).}
 \end{table}
 
 \subsection{Eval harness}
 
-We evaluated the platform on 5 golden questions covering GC content
-interpretation, ORF analysis, primer validation, CRISPR guide evaluation,
-and alignment interpretation. Each question was run against each
-configured LLM provider; providers without credentials were skipped. The
-DummyProvider (deterministic mock) achieved a 60\% keyword-match pass
-rate, providing a baseline for evaluating real LLM providers in future
-work.
+The offline evaluation harness (\texttt{evals/run\_eval.py}) runs 30
+versioned deterministic cases with recorded source, license, and SHA-256
+checksums. Categories are BioKit computations (13 cases), grounding (5),
+citations (3), prompt-injection screening (3), dual-use screening (4), and
+interpretation confidence wiring via \texttt{DummyProvider} (2). All 30 cases
+pass (100\% overall and per-category pass rates, zero failed cases), meeting
+the configured thresholds. The harness does not measure live LLM answer
+quality; provider-backed evaluation requires credentials, cost controls, and
+human review and is not claimed here.
 
 \section{Discussion}
 
@@ -263,20 +263,28 @@ computation that supports it.
 \subsection{Limitations}
 
 \begin{itemize}
-  \item The bridge currently registers 23 BioKit programs; the remaining
-        BioKit modules (e.g., visualisation, phylogeny tree building) are
-        not yet exposed through the NEXUS facade.
+  \item The bridge currently registers 23 BioKit programs covering selected
+        functions; other BioKit modules (e.g., visualization, phylogeny tree
+        building) are not exposed through the NEXUS facade.
+  \item Heuristic modules (primer/CRISPR scoring, assembly, ML utilities,
+        phylogeny helpers, linkage disequilibrium, and some structural/
+        reasoning/retrieval components) are labelled EXPERIMENTAL and await
+        independent validation or expert review.
   \item The evidence ledger is in-memory; production deployments require
         a persistent backend.
-  \item LLM provider tests are gated behind credentials; the eval harness
-        must be run manually with real API keys.
+  \item Live LLM provider quality and cost/latency behaviour are not
+        verified by the offline suite; provider-backed evaluation must be
+        run opt-in with credentials and human review.
+  \item Cross-platform CI matrix execution and Docker build were not
+        executed in the local audit environment and remain unverified.
 \end{itemize}
 
 \section{Availability}
 
-BioNexus is available at \url{https://github.com/227182038-rgb/BioNexus}
-under the Apache License 2.0. Documentation is hosted at
-\url{https://227182038-rgb.github.io/BioNexus/}.
+BioNexus is available at
+\url{https://github.com/227182038-rgb/BioNexus-Flagship} under the Apache
+License 2.0. Documentation sources are in the repository; hosted
+documentation is not claimed as deployed.
 
 \section{Acknowledgements}
 

@@ -41,7 +41,7 @@ def quickstart(
     -------
     Nexus
         A Nexus instance whose ``run_biokit`` method can invoke any of
-        the 22+ registered BioKit programs by name.
+        the 23 registered BioKit programs by name.
 
     Example
     -------

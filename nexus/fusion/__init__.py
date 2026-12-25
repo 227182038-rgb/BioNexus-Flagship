@@ -1,6 +1,6 @@
 ﻿from .engine import FusionEngine
-from .resolver import EntityResolver
 from .models import BiomedicalEntity, Evidence
+from .resolver import EntityResolver
 
 __all__ = [
     "FusionEngine",

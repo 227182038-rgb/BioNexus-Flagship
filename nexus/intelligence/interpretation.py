@@ -20,6 +20,7 @@ from typing import Any
 
 from nexus.core.types import Interpretation
 from nexus.intelligence.base import IntelligenceModule
+from nexus.intelligence.grounding import check_citations, check_grounding
 
 
 class InterpretationModule(IntelligenceModule):
@@ -57,14 +58,39 @@ class InterpretationModule(IntelligenceModule):
         messages = self._build_messages(self.SYSTEM_PROMPT, user_prompt, ctx)
         answer = await self._complete(messages, temperature=0.1, max_tokens=512)
 
+        # AI-001: programmatic grounding and citation existence checks.
+        grounding = check_grounding(
+            answer,
+            {
+                "biokit_program": biokit_program,
+                "biokit_output": biokit_output,
+                "retrieved_knowledge": ctx.get("retrieved_knowledge", []),
+            },
+        )
+        citations_report = check_citations(answer, ctx.get("retrieved_knowledge", []))
+        confidence_value = 0.6
+        explanation = (
+            "The BioKit output is deterministic; the interpretation "
+            "is AI-generated and subject to the stated confidence."
+        )
+        if not grounding.grounded:
+            confidence_value *= 0.5
+            flagged = grounding.ungrounded_numbers + grounding.ungrounded_sequences
+            explanation += f" Grounding warning: untraceable values {flagged}."
+        if not citations_report.valid:
+            confidence_value *= 0.5
+            explanation += (
+                f" Citation warning: PMID(s) absent from retrieved evidence "
+                f"{citations_report.missing_pmids}."
+            )
+
         return self._make_interpretation(
             answer=answer,
             evidence_ids=[evidence_id] if evidence_id else [],
             inference=f"Interpretation of BioKit '{biokit_program}' output.",
-            explanation="The BioKit output is deterministic; the interpretation "
-            "is AI-generated and subject to the stated confidence.",
+            explanation=explanation,
             recommended_next_step=self._suggest_followup(biokit_program),
-            confidence_value=0.6,
+            confidence_value=confidence_value,
         )
 
     @staticmethod

@@ -1,0 +1,44 @@
+D:\bnx-final-venv312\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+=== nexus quickstart: hello ===
+[DummyProvider echo de33e7b8] Question: What is known about BRCA1?
+Confidence: 0.60
+=== nexus quickstart: index and retrieve ===
+Unknown authors (2024). BRCA1 and homologous recombination repair. unknown journal. PMID:12345.
+=== nexus quickstart: integrate with BioKit ===
+{'echo': 'hello'}
+=== nexus REST API examples ===
+health {"status": "ok", "version": "0.1.0", "agents": ["experiment", "literature", "report", "validation", "workflow"], "provider": "dummy"}
+agents ["experiment", "literature", "report", "validation", "workflow"]
+index {"status": "indexed", "title": "BRCA1 paper", "uri": "pubmed:12345"}
+search keys ["citation", "document_id", "score", "snippet", "source_uri", "title"]
+interpret provider dummy/dummy-1
+validate citations ["pubmed:12345"]
+biokit gc {"gc_fraction": 0.6111111111111112, "gc_percentage": 61.111111111111114, "length": 18}
+biokit fingerprint length 64
+biokit design_primer experimental true
+report 2 questions n_sections 4
+report 1 question n_sections 3
+=== nexus REST API embedding ===
+mount ok
+=== docs index quick example ===
+GC: 61.11%
+Protein: MAGDP
+ORFs: 1
+Best primer: GTCAACGGGTCACCTGCCAT (Tm=59.1C)
+=== docs quickstart examples ===
+sequences ok
+orf: + frame 1: MAGDP
+gi|12345|ref|NM_001.1| 1e-50
+contigs: ['ATGGCAGGTGACCCGTTGA']
+N50: 19, L50: 1
+GTCAACGGGTCACCTGCCAT Tm=59.1C GC=60.0% score=113.2
+ATGGCAGGTGACCCGTTGAC Tm=59.1C GC=60.0% score=113.2
+top guide: ATGGCAGGTGACCCGTTGAC PAM=CGG
+off-targets: 0
+AlleleStats(allele_freqs={'A': 0.5, 'a': 0.5}, observed_heterozygosity=0.3333333333333333, expected_heterozygosity=0.5, num_genotypes=3, num_alleles=2)
+F_ST = 0.0000
+Accuracy: 100.00%
+=== README quick start ===
+README quickstart ok
+[exit=0]

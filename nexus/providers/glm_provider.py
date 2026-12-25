@@ -1,16 +1,28 @@
-"""GLM (Zhipu AI) provider (lazy SDK import)."""
+"""GLM (Zhipu AI) provider using the core httpx dependency.
+
+The Zhipu chat API is OpenAI-compatible.  Calling it directly avoids the
+``zhipuai`` SDK's pinned, vulnerable PyJWT transitive dependency.  An
+optional ``http_client`` is accepted for deterministic transport tests.
+"""
 
 from __future__ import annotations
 
+import os
 from typing import Any
+
+import httpx
 
 from nexus.providers.base import (
     BaseLLMProvider,
     LLMMessage,
     LLMResponse,
+    ProviderAuthError,
     ProviderError,
     ProviderNotAvailableError,
+    ProviderTimeoutError,
 )
+
+_DEFAULT_BASE_URL = "https://open.bigmodel.cn/api/paas/v4"
 
 
 class GLMProvider(BaseLLMProvider):
@@ -22,23 +34,19 @@ class GLMProvider(BaseLLMProvider):
         model: str | None = None,
         api_key: str | None = None,
         base_url: str | None = None,
+        http_client: httpx.Client | None = None,
         **_kwargs: Any,
     ) -> None:
         super().__init__(model=model, api_key=api_key, base_url=base_url)
+        self._http_client = http_client
 
-    def _get_client(self) -> Any:
-        try:
-            from zhipuai import ZhipuAI
-        except ImportError as exc:
+    def _resolve_api_key(self) -> str:
+        api_key = self._api_key or os.environ.get("ZHIPUAI_API_KEY")
+        if not api_key:
             raise ProviderNotAvailableError(
-                "zhipuai SDK not installed. Install with: pip install nexus-bii[glm]"
-            ) from exc
-        kwargs: dict[str, Any] = {}
-        if self._api_key:
-            kwargs["api_key"] = self._api_key
-        if self._base_url:
-            kwargs["base_url"] = self._base_url
-        return ZhipuAI(**kwargs)
+                "ZHIPUAI_API_KEY is not set. Configure the GLM provider API key."
+            )
+        return api_key
 
     def _complete(
         self,
@@ -49,30 +57,59 @@ class GLMProvider(BaseLLMProvider):
         timeout: float | None,
         **kwargs: Any,
     ) -> LLMResponse:
-        client = self._get_client()
+        payload: dict[str, Any] = {
+            "model": self.model,
+            "messages": [m.to_dict() for m in messages],
+            "temperature": temperature,
+        }
+        if max_tokens is not None:
+            payload["max_tokens"] = max_tokens
+        payload.update(kwargs)
+
+        url = f"{(self._base_url or _DEFAULT_BASE_URL).rstrip('/')}/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {self._resolve_api_key()}",
+            "Content-Type": "application/json",
+        }
         try:
-            response = client.chat.completions.create(
-                model=self.model,
-                messages=[m.to_dict() for m in messages],
-                temperature=temperature,
-                max_tokens=max_tokens,
-                **kwargs,
-            )
-        except Exception as exc:
+            if self._http_client is not None:
+                response = self._http_client.post(url, json=payload, headers=headers)
+            else:
+                client_kwargs: dict[str, Any] = {}
+                if timeout is not None:
+                    client_kwargs["timeout"] = timeout
+                with httpx.Client(**client_kwargs) as client:
+                    response = client.post(url, json=payload, headers=headers)
+            response.raise_for_status()
+            data = response.json()
+        except httpx.TimeoutException as exc:
+            raise ProviderTimeoutError(f"GLM request timed out: {exc}") from exc
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code in (401, 403):
+                raise ProviderAuthError(
+                    f"GLM authentication failed: HTTP {exc.response.status_code}"
+                ) from exc
+            raise ProviderError(
+                f"GLM request failed: HTTP {exc.response.status_code}"
+            ) from exc
+        except (httpx.HTTPError, ValueError) as exc:
             raise ProviderError(f"GLM request failed: {exc}") from exc
 
-        choice = response.choices[0]
-        content = choice.message.content or ""
-        usage = response.usage
-        return LLMResponse(
-            content=content,
-            model=self.model,
-            provider=self.name,
-            prompt_tokens=usage.prompt_tokens if usage else 0,
-            completion_tokens=usage.completion_tokens if usage else 0,
-            finish_reason=choice.finish_reason,
-            raw=response.model_dump() if hasattr(response, "model_dump") else {},
-        )
+        try:
+            choice = data["choices"][0]
+            content = choice["message"].get("content") or ""
+            usage = data.get("usage") or {}
+            return LLMResponse(
+                content=content,
+                model=self.model,
+                provider=self.name,
+                prompt_tokens=int(usage.get("prompt_tokens", 0)),
+                completion_tokens=int(usage.get("completion_tokens", 0)),
+                finish_reason=choice.get("finish_reason"),
+                raw=data,
+            )
+        except (KeyError, IndexError, TypeError, ValueError) as exc:
+            raise ProviderError(f"GLM returned an unexpected response: {exc}") from exc
 
 
 __all__ = ["GLMProvider"]

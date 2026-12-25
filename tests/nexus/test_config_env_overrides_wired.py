@@ -9,7 +9,6 @@ apply the overrides.
 from __future__ import annotations
 
 import pytest
-
 from nexus.application.app import BioNexus
 from nexus.core.config import config
 

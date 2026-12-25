@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import contextlib
 import os
+from dataclasses import dataclass, field
 from pathlib import Path
 
 
@@ -22,6 +23,14 @@ class APISettings:
     # nexus.api.app._client_ip).  Behind a reverse proxy, set this to the
     # proxy's address(es), e.g. ["127.0.0.1"].
     trusted_proxies: list[str] = field(default_factory=list)
+    # Only files beneath this directory may be read by API file-parsing
+    # programs (FASTA/GFF3/BED/BLAST XML).  A dedicated directory is used
+    # by default so a service cannot read arbitrary host files unless the
+    # operator explicitly places inputs there or overrides this setting.
+    input_root: Path = Path("var/biokit_inputs")
+    # Maximum accepted Content-Length for any API request.  The server/proxy
+    # should enforce the same or a lower bound for chunked bodies (SEC-004).
+    max_request_bytes: int = 2_097_152
 
 
 @dataclass(slots=True)
@@ -137,17 +146,13 @@ class BioNexusConfig:
         # Temperature
         temp = self._env("BIO_NEXUS_AI_TEMPERATURE")
         if temp:
-            try:
+            with contextlib.suppress(ValueError):
                 self.ai.temperature = float(temp)
-            except ValueError:
-                pass
         # Max tokens
         mt = self._env("BIO_NEXUS_AI_MAX_TOKENS")
         if mt:
-            try:
+            with contextlib.suppress(ValueError):
                 self.ai.max_tokens = int(mt)
-            except ValueError:
-                pass
         # Cache directory
         cache_dir = self._env("BIO_NEXUS_CACHE_DIR")
         if cache_dir:
@@ -160,6 +165,14 @@ class BioNexusConfig:
         trusted = self._env("BIO_NEXUS_API_TRUSTED_PROXIES")
         if trusted:
             self.api.trusted_proxies = [p.strip() for p in trusted.split(",") if p.strip()]
+        # Root directory for API file-parsing programs (SEC-001)
+        input_root = self._env("BIO_NEXUS_API_INPUT_ROOT")
+        if input_root:
+            self.api.input_root = Path(input_root)
+        max_request = self._env("BIO_NEXUS_API_MAX_REQUEST_BYTES")
+        if max_request:
+            with contextlib.suppress(ValueError):
+                self.api.max_request_bytes = int(max_request)
         # Resource caps at the BioKit dispatch boundary
         for env_name, attr in (
             ("BIO_NEXUS_MAX_SEQUENCE_LENGTH", "max_sequence_length"),
@@ -168,32 +181,24 @@ class BioNexusConfig:
         ):
             raw = self._env(env_name)
             if raw:
-                try:
+                with contextlib.suppress(ValueError):
                     setattr(self.resources, attr, int(raw))
-                except ValueError:
-                    pass
         # Rate limiting
         rl_enabled = self._env("BIO_NEXUS_RATE_LIMIT_ENABLED")
         if rl_enabled:
             self.rate_limit.enabled = rl_enabled.lower() in ("1", "true", "yes")
         rl_max = self._env("BIO_NEXUS_RATE_LIMIT_MAX_REQUESTS")
         if rl_max:
-            try:
+            with contextlib.suppress(ValueError):
                 self.rate_limit.max_requests = int(rl_max)
-            except ValueError:
-                pass
         rl_window = self._env("BIO_NEXUS_RATE_LIMIT_WINDOW_SECONDS")
         if rl_window:
-            try:
+            with contextlib.suppress(ValueError):
                 self.rate_limit.window_seconds = int(rl_window)
-            except ValueError:
-                pass
         rl_max_identities = self._env("BIO_NEXUS_RATE_LIMIT_MAX_IDENTITIES")
         if rl_max_identities:
-            try:
+            with contextlib.suppress(ValueError):
                 self.rate_limit.max_identities = int(rl_max_identities)
-            except ValueError:
-                pass
 
     def validate(self) -> list[str]:
         """Validate configuration values.
@@ -215,6 +220,14 @@ class BioNexusConfig:
             _ = self.cache.directory.resolve()
         except Exception:
             errors.append(f"Cache directory is invalid: {self.cache.directory}")
+        # Validate API input root is a usable path (it need not exist yet;
+        # the API rejects file reads until the operator creates it).
+        try:
+            _ = self.api.input_root.expanduser().resolve()
+        except Exception:
+            errors.append(f"API input root is invalid: {self.api.input_root}")
+        if self.api.max_request_bytes <= 0:
+            errors.append("api.max_request_bytes must be positive")
         # Validate rate limit settings
         if self.rate_limit.max_requests <= 0:
             errors.append("rate_limit.max_requests must be positive")

@@ -4,6 +4,17 @@ from __future__ import annotations
 
 from nexus.fusion.entity_type import EntityType
 from nexus.fusion.models import BiomedicalEntity, Evidence
+from nexus.knowledge.router import QueryIntent
+
+
+def test_enum_string_semantics_are_python310_compatible() -> None:
+    assert str(EntityType.GENE) == "gene"
+    assert f"{EntityType.GENE}" == "gene"
+    assert EntityType.from_string("GENE") is EntityType.GENE
+    assert str(QueryIntent.FREE_TEXT) == "free_text"
+    assert f"{QueryIntent.FREE_TEXT}" == "free_text"
+    assert all(isinstance(member, str) for member in EntityType)
+    assert all(isinstance(member, str) for member in QueryIntent)
 
 
 def test_evidence_instantiation() -> None:

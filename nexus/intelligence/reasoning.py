@@ -1,9 +1,10 @@
-"""Reasoning module — mechanistic and causal reasoning over claims.
+"""EXPERIMENTAL: Reasoning module — template defaults, not validated inference.
 
 The ReasoningModule produces mechanistic explanations connecting a set
 of claims. It is the AI analog of pathway analysis: given a set of
 facts (claims in the Claim Graph), it produces a plausible mechanism
-that connects them.
+that connects them. Default alternatives and caveats are templates; the
+module is EXPERIMENTAL until evaluated against expert reasoning.
 
 The module is conservative: every step in its reasoning must reference
 either a BioKit evidence ID or a retrieved-knowledge citation. Steps
@@ -98,3 +99,6 @@ class ReasoningModule(IntelligenceModule):
 
 
 __all__ = ["ReasoningModule"]
+
+EXPERIMENTAL = True
+EXPERIMENTAL_REASON = "mechanistic alternatives are template defaults"

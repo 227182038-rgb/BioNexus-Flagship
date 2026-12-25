@@ -47,8 +47,10 @@ Nexus is a layered, modular platform. This page describes the major layers and h
 
                     ┌──────────────────────────────┐
                     │          BioKit              │  ◀── deterministic
-                    │  (alignment, structure,      │      substrate
-                    │   ADMET phys-chem, variants) │      (NOT Nexus)
+                    │  (sequence analysis,         │      substrate
+                    │   alignment, assembly,       │      (NOT Nexus)
+                    │   parsing, population        │
+                    │   genetics, structures)      │
                     └──────────────────────────────┘
 ```
 
@@ -88,7 +90,7 @@ The Orchestrator does not reason. It dispatches.
 
 ## Intelligence modules
 
-Five intelligence modules implement the actual AI reasoning:
+Five intelligence modules implement the AI-facing reasoning helpers:
 
 - [`InterpretationModule`](api/intelligence.md) — turn BioKit output into a human-readable interpretation
 - [`ValidationModule`](api/intelligence.md) — validate computational results against literature
@@ -110,7 +112,7 @@ Five specialized agents compose modules, RAG, and knowledge sources:
 
 ## RAG
 
-The RAG framework indexes scientific sources and retrieves cited passages. Every retrieval result carries a [`Citation`](api/rag.md) with provenance. The default index is in-memory TF-IDF; production deployments can plug in a vector-store-backed index via the plugin system.
+The RAG framework indexes scientific sources and retrieves cited passages. Every retrieval result carries a [`Citation`](api/rag.md) with provenance. The default index is in-memory TF-IDF. The plugin interface allows additional backends to be registered; no vector-store backend is included in the default installation.
 
 ## Knowledge sources
 
@@ -118,7 +120,7 @@ Typed async HTTP clients for PubMed, NCBI, UniProt, PDB, Ensembl, and Gene Ontol
 
 ## Providers
 
-LLM providers are pluggable. Nexus ships with adapters for OpenAI, Anthropic, Gemini, GLM (Zhipu), Ollama, and OpenRouter. Provider SDKs are imported lazily — a provider can be configured without its SDK being installed; the SDK is only imported when the provider is actually invoked.
+LLM providers are pluggable. Nexus ships with adapters for OpenAI, Anthropic, Gemini, GLM (Zhipu), Ollama, and OpenRouter, plus an offline `DummyProvider` for tests. Provider SDKs are imported lazily - a provider can be configured without its SDK being installed; the SDK is only imported when the provider is actually invoked. The GLM adapter uses the core `httpx` dependency and requires no vendor SDK.
 
 ## Memory
 
@@ -135,17 +137,19 @@ Nexus follows:
 - **SOLID** principles
 - **Clean / Hexagonal Architecture** where appropriate
 - **Dependency Injection** for providers, knowledge sources, memory
-- **Strict typing** — every public API passes `mypy --strict`
+- **Strict typing** for the checked packages (`nexus`, `bridge`, `biokit`, `evals`)
 - **Composition over inheritance**
 
 ## Quality gates
 
 ```bash
-ruff check . --fix      # lint
-ruff format .           # format
-python -m mypy nexus    # strict typing
-python -m pytest        # tests
-mkdocs build            # docs
+ruff check .                                  # lint
+python -m mypy nexus bridge biokit evals      # typing
+python -m pytest                              # tests
+python -m evals.run_eval --no-write           # offline evaluation harness
 ```
 
-All five gates must pass for a pull request to be mergeable.
+CI also runs `pip-audit`, a benchmark smoke test, and a wheel build/install
+check across the configured OS/Python matrix. `ruff format --check .` and the
+Docker build are not currently enforced as passing gates; see the audit
+reports for the current verification status.

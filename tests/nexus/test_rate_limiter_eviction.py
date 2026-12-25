@@ -15,7 +15,6 @@ from __future__ import annotations
 import threading
 
 import pytest
-
 from nexus.api.rate_limiter import RateLimiter
 
 
@@ -58,6 +57,19 @@ def test_active_victim_survives_flood(clock: FakeClock) -> None:
         limiter.check(f"attacker{i}")
     allowed, _ = limiter.check("victim")  # victim must still be tracked, not evicted
     assert allowed
+
+
+def test_checked_identity_is_never_evicted_by_its_own_check(clock: FakeClock) -> None:
+    """SEC-003: eviction at capacity must not reset the caller's own bucket."""
+    limiter = RateLimiter(max_requests=2, window_seconds=60, clock=clock, max_identities=2)
+    assert limiter.check("A")[0] is True
+    assert limiter.check("B")[0] is True
+    assert limiter.check("B")[0] is True
+
+    results = [limiter.check("A")[0] for _ in range(10)]
+
+    assert results == [True] + [False] * 9
+    assert limiter._buckets["A"][1] == 11  # denied requests still count
 
 
 def test_retry_after_semantics(clock: FakeClock) -> None:

@@ -1,0 +1,214 @@
+........................................................................ [ 13%]
+........................................................................ [ 27%]
+........................................................................ [ 41%]
+........................................................................ [ 54%]
+........................................................................ [ 68%]
+........................................................................ [ 82%]
+........................................................................ [ 96%]
+....................                                                     [100%]
+============================== warnings summary ===============================
+..\..\bnx-final-venv312\Lib\site-packages\fastapi\testclient.py:1
+  D:\bnx-final-venv312\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.12.10-final-0 _______________
+
+Name                                                    Stmts   Miss Branch BrPart  Cover   Missing
+---------------------------------------------------------------------------------------------------
+biokit\__main__.py                                          2      2      0      0     0%   3-5
+biokit\alignment\gotoh.py                                  78      0     28      1    99%   100->106
+biokit\alignment\needleman_wunsch.py                       56      0     20      0   100%
+biokit\alignment\result.py                                 19      1      2      1    90%   39
+biokit\alignment\scoring.py                                11      0      0      0   100%
+biokit\alignment\smith_waterman.py                         57      4     20      1    94%   89-92
+biokit\annotation\feature.py                               24      7      0      0    71%   28, 32-38
+biokit\annotation\lookup.py                                18      2      6      2    83%   26, 28
+biokit\annotation\translate.py                              5      0      0      0   100%
+biokit\assembly\debruijn.py                                81     18     30      3    76%   48, 78, 89-104
+biokit\assembly\metrics.py                                 53      4     22      4    89%   44, 65, 72, 80
+biokit\assembly\olc.py                                     53      2     22      3    93%   34, 52, 69->55
+biokit\assembly\result.py                                  18      0      0      0   100%
+biokit\blast\filter.py                                     15      2      8      2    83%   39, 48
+biokit\blast\models.py                                     42      0      2      0   100%
+biokit\blast\parser.py                                     81      7     26      3    91%   33, 36-37, 45-46, 74, 134
+biokit\blast\runner.py                                     22     12      8      1    37%   33-52
+biokit\codon\models.py                                     14      2      0      0    86%   19, 24
+biokit\codon\usage.py                                      58     25     28      2    52%   33->31, 59->58, 74-100
+biokit\constants.py                                        19      0      0      0   100%
+biokit\crispr\constants.py                                  5      0      0      0   100%
+biokit\crispr\designer.py                                  70      2     26      2    96%   23, 87
+biokit\crispr\models.py                                    18      0      0      0   100%
+biokit\exceptions.py                                       18      0      0      0   100%
+biokit\experimental.py                                      6      0      0      0   100%
+biokit\io\bed.py                                           44      3     12      3    89%   49, 52, 84
+biokit\io\fasta.py                                         54      2     22      3    93%   50, 60->exit, 107
+biokit\io\fastq.py                                         44      8     16      5    75%   24, 44, 48, 56, 68-71
+biokit\io\genbank.py                                       19     10      2      0    43%   27-33, 44-46
+biokit\io\gff3.py                                          57      2     18      4    92%   62, 65->71, 68->66, 114
+biokit\kmers\counter.py                                    22      2      8      2    87%   39, 55
+biokit\kmers\models.py                                     10      1      0      0    90%   18
+biokit\machine_learning\classifiers.py                     34      3     10      3    86%   33, 41, 43
+biokit\machine_learning\clustering.py                      49      7     14      5    81%   42, 54, 64->62, 71, 86-89
+biokit\machine_learning\datasets.py                        30      0      4      0   100%
+biokit\machine_learning\dimensionality.py                  46      4     10      4    86%   32, 43, 82, 84
+biokit\machine_learning\encoders.py                        48     11     12      3    73%   37, 41, 47-48, 52, 57, 81, 87-90
+biokit\machine_learning\features.py                        30      2     10      2    90%   45, 56->54, 73
+biokit\machine_learning\metrics.py                         52     21     22      3    57%   22, 24, 53, 67-88
+biokit\machine_learning\splitters.py                       40      4     14      4    85%   31, 35, 56, 58
+biokit\models\record.py                                     7      7      0      0     0%   3-16
+biokit\motifs\finder.py                                    18      1      2      0    95%   48
+biokit\motifs\models.py                                    13      1      0      0    92%   18
+biokit\orf\finder.py                                       50      2     16      1    95%   31, 52
+biokit\orf\models.py                                       17      1      0      0    94%   43
+biokit\phylogeny\newick.py                                 65      7     34      4    87%   19, 46, 61->69, 88-93
+biokit\phylogeny\node.py                                   26      0      4      0   100%
+biokit\phylogeny\rf_distance.py                            21      1      6      1    93%   28
+biokit\phylogeny\tree.py                                   13      0      0      0   100%
+biokit\phylogeny\upgma.py                                  46      1     16      1    97%   31
+biokit\popgen\frequencies.py                               40     10     12      1    71%   35-44, 51
+biokit\popgen\linkage.py                                   36      3      8      3    86%   29, 33, 47
+biokit\popgen\models.py                                    11      0      0      0   100%
+biokit\popgen\stats.py                                     81      7     28      7    87%   36->34, 41->39, 45, 75-77, 117, 119, 138
+biokit\primer\candidate.py                                 14      0      0      0   100%
+biokit\primer\designer.py                                  38      0     20      3    95%   44->37, 46->62, 60->48
+biokit\primer\melting_temp.py                              46      2     10      2    93%   91, 101
+biokit\primer\scoring.py                                   46      0     14      0   100%
+biokit\restriction\enzyme.py                               20      6      6      1    58%   48-52, 56
+biokit\restriction\mapper.py                               18      1      2      0    95%   36
+biokit\rna\operations.py                                   18      0      2      0   100%
+biokit\sequence\dna.py                                     29      2      8      3    86%   99, 101->109, 104
+biokit\sequence\protein.py                                  6      0      0      0   100%
+biokit\sequence\rna.py                                     14      1      0      0    93%   53
+biokit\sequence\sequence.py                                79     15     10      3    80%   68, 85, 102, 107, 129, 132, 139, 157, 161-164, 170-173
+biokit\sequence\validation.py                              22      5      6      1    71%   37, 57, 62-64
+biokit\statistics\composition.py                            5      0      0      0   100%
+biokit\statistics\sequence_stats.py                        33      5     12      4    80%   58, 121, 126-127, 160, 165->164
+biokit\structural\distances.py                             66      6     20      7    85%   36, 42, 58, 70->72, 73, 84, 97
+biokit\structural\loader.py                                29      1     14      2    93%   48->50, 60
+biokit\structural\models.py                                24      0      0      0   100%
+biokit\structural\secondary.py                             24      3     12      3    83%   27, 29, 33
+biokit\structural\stats.py                                 12      0      0      0   100%
+biokit\translation\translator.py                           24      1     14      1    95%   57
+biokit\types.py                                            17      2      0      0    88%   34, 43
+biokit\utils\io_utils.py                                   34     16      4      0    47%   21-29, 34-36, 41-44, 54, 59
+biokit\visualization\plots.py                              72      1     14      1    98%   33
+bridge\biokit_programs.py                                 181      5     12      3    96%   431, 439, 551, 857-858
+bridge\cli.py                                             133     19     18      5    83%   25, 51-53, 104, 107-109, 114-117, 120, 195, 225, 248-251
+bridge\prelude.py                                          15      0      2      1    94%   56->59
+nexus\agents\base.py                                       58      7      4      1    84%   50, 80-87, 103
+nexus\agents\experiment_agent.py                           15      0      0      0   100%
+nexus\agents\literature_agent.py                           24      1      4      1    93%   53
+nexus\agents\report_agent.py                               41      2     10      2    92%   43, 78
+nexus\agents\validation_agent.py                           24      2      2      1    88%   55-59
+nexus\agents\workflow_agent.py                             19      8      0      0    58%   34-52, 57
+nexus\api\analysis_store.py                                23      4      0      0    83%   50-51, 62-63
+nexus\api\app.py                                          366     27    104     20    90%   168-169, 175, 222, 386, 405, 524-525, 542-545, 587-588, 633, 641->648, 652->658, 659->665, 666->678, 680, 693->704, 728, 734->761, 776, 801, 806->836, 810-812, 838-839, 862, 867->901, 888-889
+nexus\api\bionexus_models.py                              102      0      0      0   100%
+nexus\api\input_paths.py                                   43      4     18      2    90%   36, 55-56, 64
+nexus\api\rate_limiter.py                                  53      1     12      1    97%   52
+nexus\application\app.py                                   39      5      2      1    85%   56, 63, 88-90
+nexus\application\bootstrap.py                              0      0      0      0   100%
+nexus\application\lifecycle.py                              0      0      0      0   100%
+nexus\cli\main.py                                          70      3     34     12    84%   31->58, 37->42, 42->47, 47->52, 52->58, 58->128, 64->69, 69->77, 77->88, 95->128, 153, 162-163
+nexus\core\biokit.py                                      166      9     50      9    92%   78->exit, 96, 99, 111-112, 129-130, 182->184, 243->245, 387, 422, 436->442, 439
+nexus\core\cache.py                                        39     39      6      0     0%   3-76
+nexus\core\config.py                                      136     39     48      8    65%   141, 145, 149-150, 154-155, 159, 171, 174-175, 184-185, 208-241
+nexus\core\constants.py                                     0      0      0      0   100%
+nexus\core\container.py                                    21      8      4      0    52%   25, 34, 39-45, 52
+nexus\core\engine.py                                       76      8     20      2    88%   82-84, 93, 109, 146, 170, 180
+nexus\core\events.py                                       27      7      4      0    65%   37, 46-49, 54-55, 60
+nexus\core\exceptions.py                                   24      0      0      0   100%
+nexus\core\logging.py                                      75      7     16      3    89%   62, 66->68, 74-77, 108-109, 115->117
+nexus\core\models.py                                        0      0      0      0   100%
+nexus\core\orchestrator.py                                 67     15     10      2    73%   39->exit, 55-57, 86, 91, 114-115, 132-139
+nexus\core\registry.py                                     23     23      2      0     0%   3-61
+nexus\core\scheduler.py                                   155    105     40      1    26%   53-56, 77, 88, 101-139, 143-148, 151-153, 156-159, 162-173, 176-181, 186-188, 191-194, 201-243
+nexus\core\types.py                                       184     13     38      9    88%   283, 289, 296, 299, 300->302, 302->294, 375->374, 377, 380-387, 456->exit
+nexus\fusion\engine.py                                    122     26     54     12    76%   89-94, 108-115, 163, 170, 175, 181, 192-199, 236-243, 268, 291-300, 304, 315, 326, 339, 348->351, 353-358
+nexus\fusion\entity_type.py                                28      1      4      2    91%   33->32, 36
+nexus\fusion\models.py                                     66      2     14      2    92%   116->115, 120-121
+nexus\fusion\resolver.py                                  154     14     86     21    85%   65, 76-87, 158, 181->exit, 194->exit, 204-211, 229->232, 236->242, 239->242, 248->242, 256->exit, 259, 297, 299->exit, 316->319, 321->exit, 324->exit, 359-366, 392, 402, 418->421, 424->427
+nexus\fusion\subject.py                                    52      6     16      5    84%   100, 143-144, 164, 172, 176->179, 190
+nexus\graph\algorithms.py                                  64     46     34      1    21%   19-39, 44-66, 74-95, 111
+nexus\graph\builder.py                                    151     44     70     15    66%   70-84, 149-176, 196, 202, 254, 295, 302, 309, 319, 324, 329, 381-387, 422-425, 442-457, 490->497, 498-500
+nexus\graph\edge.py                                        32      3      2      0    85%   48-49, 55
+nexus\graph\export.py                                      29     29      4      0     0%   3-100
+nexus\graph\graph.py                                       39      4      4      2    86%   26, 29, 40, 55
+nexus\graph\literature.py                                  96     25     38     14    71%   44, 55, 62-64, 69, 105, 109->103, 159-161, 170-172, 179, 182-185, 200-201, 204-205, 208, 211, 219
+nexus\graph\node.py                                        20      5      4      0    62%   28-29, 32-33, 39
+nexus\graph\query.py                                       28     28      4      0     0%   3-63
+nexus\graph\relationships.py                               85      4     42      8    91%   40, 135, 144->147, 151->150, 155->154, 159->158, 173, 192
+nexus\intelligence\base.py                                 47      4      8      3    87%   46, 50, 70->83, 72->83, 91, 141
+nexus\intelligence\explanation.py                          28      0      2      0   100%
+nexus\intelligence\grounding.py                           140      6     72      8    93%   64->66, 69-70, 78->exit, 85, 91->93, 180, 197, 240
+nexus\intelligence\hypothesis.py                           21      0      0      0   100%
+nexus\intelligence\interpretation.py                       37      0      4      0   100%
+nexus\intelligence\reasoning.py                            26      0      0      0   100%
+nexus\intelligence\safety.py                               16      0      2      0   100%
+nexus\intelligence\validation.py                           45      6      8      3    83%   79-80, 92-93, 98-99
+nexus\knowledge\base.py                                    91     16     20      6    75%   45, 83->exit, 98, 113, 119, 151-152, 158-159, 163-166, 169-170, 173-175
+nexus\knowledge\ensembl.py                                 58     23     10      3    56%   34, 47-48, 135, 158-202
+nexus\knowledge\go.py                                      47     36      8      0    20%   17-56, 71-102
+nexus\knowledge\ncbi.py                                    34     20      2      0    39%   28-48, 61-94
+nexus\knowledge\pdb.py                                     55     19     20      5    55%   28-29, 48->54, 50-53, 54->63, 56->63, 58-61, 122-123, 131-139
+nexus\knowledge\pubmed.py                                  90     15     30      4    82%   22-43, 60-61, 66, 82-83, 109, 122, 137->133
+nexus\knowledge\router.py                                 111     14     44     14    82%   96, 102, 126, 129, 132, 135, 138, 144, 147, 164, 170, 182, 192, 232
+nexus\knowledge\uniprot.py                                 81     18     28      8    72%   29-47, 58-63, 78, 85->88, 117-118, 133, 170->184, 171->170, 193->196, 199->196, 214
+nexus\memory\conversation_memory.py                        57      6     12      3    87%   48-50, 60, 65->67, 69, 79
+nexus\memory\project_memory.py                             48      2      4      2    92%   40, 50
+nexus\memory\research_memory.py                            36      8      6      0    76%   41-44, 62-73
+nexus\normalization\adapters\registry.py                    0      0      0      0   100%
+nexus\normalization\aliases.py                             75     21     22      4    68%   62, 71, 91, 105, 120-122, 142, 149-164, 168-169, 173, 182
+nexus\normalization\canonicalizer.py                       99     22     38      9    70%   66->70, 109-125, 134->137, 137->140, 150-151, 153->146, 156, 164-170, 186, 192, 206
+nexus\normalization\confidence.py                          86      3     34      6    92%   52, 72, 143->146, 146->149, 149->152, 197
+nexus\normalization\identifier.py                         163     60     88     14    55%   45-54, 85, 98->101, 112, 132-144, 152, 157, 167-176, 200-244, 261, 271, 290-297, 308, 325, 331, 336-337, 343
+nexus\normalization\ontology.py                            78     17     28      6    67%   66, 94, 118-120, 127, 138, 145, 162-191
+nexus\normalization\ports\alias_port.py                     0      0      0      0   100%
+nexus\normalization\ports\identifier_port.py                0      0      0      0   100%
+nexus\normalization\ports\ontology_port.py                  0      0      0      0   100%
+nexus\normalization\resolver.py                           112     16     30      9    82%   68, 78-79, 95-97, 135-137, 169->172, 172->175, 186-187, 190, 194, 206->209, 233-236, 238->228, 251
+nexus\normalization\rules\alias_rules.py                    0      0      0      0   100%
+nexus\normalization\rules\identifier_rules.py               0      0      0      0   100%
+nexus\normalization\services\normalization_service.py       0      0      0      0   100%
+nexus\pipeline\config.py                                    0      0      0      0   100%
+nexus\pipeline\context.py                                  16      0      0      0   100%
+nexus\pipeline\pipeline.py                                 15      0      0      0   100%
+nexus\pipeline\report.py                                   19      0      0      0   100%
+nexus\pipeline\workflow.py                                  0      0      0      0   100%
+nexus\plugins\base.py                                      25     25      4      0     0%   3-55
+nexus\plugins\registry.py                                  44     44     10      0     0%   3-95
+nexus\providers\anthropic_provider.py                      48     36     10      0    21%   30, 33-44, 49-57, 68-106
+nexus\providers\base.py                                    81      8      8      3    88%   85->exit, 95->exit, 158-159, 181-186, 191->exit
+nexus\providers\dummy.py                                   28      1      8      1    94%   75
+nexus\providers\gemini_provider.py                         47     35     12      0    20%   30, 39-52, 65-112, 132-143
+nexus\providers\glm_provider.py                            50     10     10      2    77%   66, 78-82, 95-96, 111-112
+nexus\providers\ollama_provider.py                         33     23      4      0    27%   28, 31-40, 51-70
+nexus\providers\openai_provider.py                         37     15      6      1    53%   37-48, 70, 74, 78-80
+nexus\providers\openrouter_provider.py                     29     17      2      0    39%   32, 39-50, 61-77
+nexus\providers\registry.py                                43      3     12      4    87%   81->86, 84, 87, 90
+nexus\rag\citation.py                                      59     15     28      9    70%   20, 49, 51, 53, 55, 58-60, 77-78, 80-81, 83-84, 87
+nexus\rag\indexing.py                                      95     11     32      5    83%   33, 47->exit, 50->exit, 57->exit, 60->exit, 83-87, 143, 146, 149-151
+nexus\rag\ranking.py                                       16      0      0      0   100%
+nexus\rag\retrieval.py                                     48      2      8      2    93%   90, 92
+nexus\reasoning\confidence.py                              54      5      8      4    85%   32, 134, 170-177, 205
+nexus\reasoning\contradiction.py                           87     40     34      4    45%   47, 55-64, 85-87, 114-162, 175-184, 192-237, 252-271
+nexus\reasoning\engine.py                                  46      3      0      0    93%   127-129
+nexus\reasoning\evidence.py                                35      4      4      0    85%   52-53, 72-73
+nexus\reasoning\evidence_bridge.py                         52      6     30      8    83%   63->57, 79, 85, 102, 132->135, 136, 139, 165
+nexus\reasoning\explanation.py                             21      0      4      1    96%   35->40
+nexus\reasoning\hypothesis.py                              96     42     46      7    47%   46, 53, 67->61, 71-76, 84-89, 108, 139-161, 190-208, 232-273, 281-291, 320
+nexus\reasoning\ranking.py                                 57      5     24      7    85%   58, 83->105, 85, 88, 91, 102, 105->109
+nexus\reasoning\summarizer.py                              61      7     34     15    77%   41->47, 47->55, 50->55, 57->62, 62->67, 67->73, 74, 80, 86, 92, 98, 104, 108->114, 116->144, 177
+nexus\reports\generator.py                                 81      9     38      3    85%   59-61, 96-98, 100-102
+nexus\sdk.py                                               89      5      8      1    94%   110, 114, 156, 172-173
+nexus\web\templates.py                                      3      0      0      0   100%
+nexus\workflows\analyze.py                                 77     11     24      6    81%   71-81, 97-107, 219-220, 223, 228, 232
+nexus\workflows\workflow.py                                 8      0      0      0   100%
+---------------------------------------------------------------------------------------------------
+TOTAL                                                    8902   1590   2480    471    78%
+Coverage HTML written to dir coverage_html
+Coverage XML written to file coverage.xml
+Required test coverage of 65% reached. Total coverage: 78.08%
+524 passed, 1 warning in 114.77s (0:01:54)

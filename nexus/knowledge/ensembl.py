@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from typing import Any
 
+from nexus.core.exceptions import EnsemblError
 from nexus.knowledge.base import (
     KnowledgeClient,
     KnowledgeError,
     KnowledgeRecord,
     KnowledgeSource,
 )
-from nexus.core.exceptions import EnsemblError
 
 
 class EnsemblClient(KnowledgeClient):
@@ -158,7 +158,7 @@ class EnsemblClient(KnowledgeClient):
                 except KnowledgeError:
                     pass
 
-        except Exception:
+        except Exception:  # noqa: S110 - the xrefs fallback below handles failures
             pass
 
         # Fallback: xrefs endpoint with the symbol in the URL path.
@@ -171,15 +171,19 @@ class EnsemblClient(KnowledgeClient):
                 },
             )
 
-            data = response.json()
+            xrefs = response.json()
 
         except Exception:
             return []
 
+        if not isinstance(xrefs, list):
+            return []
+
         ids = [
             str(item["id"])
-            for item in data
-            if item.get("type") == "gene"
+            for item in xrefs
+            if isinstance(item, dict)
+            and item.get("type") == "gene"
             and item.get("id")
         ]
 

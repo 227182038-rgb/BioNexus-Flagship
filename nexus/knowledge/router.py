@@ -1,15 +1,16 @@
-﻿"""Biomedical query classification and knowledge-source routing."""
+﻿"""Biomedical query classification and knowledge-source routing.EXPERIMENTAL: regex-based query routing; not evaluated against annotated queries.
+"""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from enum import StrEnum
 import re
+from dataclasses import dataclass
+from enum import Enum
 
 from nexus.knowledge.base import KnowledgeSource
 
 
-class QueryIntent(StrEnum):
+class QueryIntent(str, Enum):
     """High-level biomedical query intents."""
 
     GENE_SYMBOL = "gene_symbol"
@@ -20,6 +21,12 @@ class QueryIntent(StrEnum):
     GO_ID = "go_id"
     NCBI_ID = "ncbi_id"
     FREE_TEXT = "free_text"
+
+    def __str__(self) -> str:
+        return str(self.value)
+
+    def __format__(self, format_spec: str) -> str:
+        return format(self.value, format_spec)
 
 
 @dataclass(frozen=True, slots=True)
@@ -331,3 +338,6 @@ __all__ = [
     "QueryRouter",
     "SourcePlan",
 ]
+
+EXPERIMENTAL = True
+EXPERIMENTAL_REASON = "query intent classification is regex-based"

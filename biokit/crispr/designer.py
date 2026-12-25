@@ -1,4 +1,7 @@
-"""Guide RNA scanner, scorer, and off-target search."""
+"""EXPERIMENTAL: Guide RNA scanner, scorer, and off-target search.
+
+Guide scoring is an ad hoc heuristic and off-target search is Hamming-only.
+"""
 
 from __future__ import annotations
 
@@ -159,3 +162,6 @@ __all__ = [
     "iter_guides",
     "score_guide",
 ]
+
+EXPERIMENTAL = True
+EXPERIMENTAL_REASON = "guide score is an ad hoc heuristic; off-target search is Hamming-only"

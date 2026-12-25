@@ -1,12 +1,12 @@
 # Installation
 
-BioKit 2.0 requires Python 3.10 or newer.
+BioKit 2.0 is part of the BioNexus repository and requires Python 3.10 or newer.
 
 ## From source (recommended for development)
 
 ```bash
-git clone https://github.com/227182038-rgb/Python-for-Biology.git
-cd Python-for-Biology
+git clone https://github.com/227182038-rgb/BioNexus-Flagship.git
+cd BioNexus-Flagship
 pip install -e ".[dev,ml,viz,docs]"
 ```
 
@@ -14,10 +14,17 @@ pip install -e ".[dev,ml,viz,docs]"
 
 | Extra | Installs |
 | --- | --- |
-| `dev` | pytest, pytest-cov, pytest-xdist, pytest-benchmark, hypothesis, ruff, mypy, pre-commit |
+| `dev` | pytest, pytest-cov, pytest-xdist, pytest-benchmark, pytest-asyncio, hypothesis, ruff, mypy, types-defusedxml, pre-commit, build, pip-audit |
 | `ml` | scikit-learn, pandas |
 | `viz` | reportlab, seaborn |
 | `docs` | mkdocs, mkdocs-material, mkdocstrings, mike |
+| `openai` | openai SDK (also used by OpenRouter) |
+| `anthropic` | anthropic SDK |
+| `gemini` | google-generativeai SDK |
+| `glm` | no extra packages (uses core httpx) |
+| `ollama` | ollama SDK |
+| `local-embeddings` | sentence-transformers |
+| `web` | jinja2, python-multipart |
 
 Install all extras with:
 

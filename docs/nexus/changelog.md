@@ -1,6 +1,8 @@
 # Changelog
 
-All notable changes to Nexus will be documented in this file.
+All notable changes to Nexus are documented in this file. This page records the
+historical standalone Nexus 0.1.0 snapshot and is not a claim that every
+current quality gate passes.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -25,7 +27,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - FastAPI REST API.
 - Minimal web UI.
 - mkdocs-material documentation site.
-- Full test suite covering core, intelligence, providers, RAG, agents, memory, SDK, API, CLI.
-- Quality gates: ruff (lint + format), mypy strict, pytest, mkdocs build — all passing.
+- Test suite covering core, intelligence, providers, RAG, agents, memory, SDK, API, and CLI.
 
-[0.1.0]: https://github.com/nexus-bii/nexus/releases/tag/v0.1.0
+[0.1.0]: https://github.com/227182038-rgb/BioNexus-Flagship/releases/tag/v0.1.0

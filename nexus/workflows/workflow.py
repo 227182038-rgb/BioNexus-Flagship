@@ -13,7 +13,7 @@ class Workflow(ABC, Generic[InputT, OutputT]):
     """Base workflow interface."""
 
     @abstractmethod
-    def run(
+    async def run(
         self,
         data: InputT,
     ) -> OutputT:

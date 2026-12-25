@@ -50,3 +50,7 @@ logs/
 
 # Local model runners / tools
 .lmstudio/
+
+# Frontend (Vite)
+frontend/node_modules/
+frontend/vite.config.ts.timestamp-*.mjs

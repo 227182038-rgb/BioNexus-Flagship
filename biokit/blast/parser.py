@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
-import xml.etree.ElementTree as ET
 from collections.abc import Sequence
 from pathlib import Path
+from xml.etree.ElementTree import ParseError
+
+from defusedxml import ElementTree as DefusedET
+from defusedxml.common import DefusedXmlException
 
 from biokit.blast.models import HSP, BlastHit, BlastRecord
 from biokit.exceptions import InvalidFormatError
@@ -55,10 +58,20 @@ def parse_blast_xml(path: str | Path) -> list[BlastRecord]:
     if not p.exists():
         raise InvalidFormatError(f"file not found: {p}")
     try:
-        tree = ET.parse(str(p))
-    except ET.ParseError as exc:
+        # SCI-006: NCBI BLAST XML ships with a DOCTYPE referencing an external
+        # DTD. Allow the DOCTYPE declaration but forbid entity declarations and
+        # external entity references, which are the XXE/expansion vectors.
+        tree = DefusedET.parse(
+            str(p),
+            forbid_dtd=False,
+            forbid_entities=True,
+            forbid_external=True,
+        )
+    except (ParseError, DefusedXmlException) as exc:
         raise InvalidFormatError(f"invalid BLAST XML: {exc}") from exc
     root = tree.getroot()
+    if root is None:
+        raise InvalidFormatError("invalid BLAST XML: missing root element")
     records: list[BlastRecord] = []
     for iteration in root.findall(".//Iteration"):
         query_def = (iteration.findtext("Iteration_query-def") or "").strip()

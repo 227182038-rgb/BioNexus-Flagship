@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from Bio.SeqUtils import MeltingTemp as mt
 from biokit.exceptions import InvalidSequenceError, PrimerError
 from biokit.primer import (
     DEFAULT_TM_TARGET,
@@ -30,6 +31,30 @@ def test_tm_gc_basic():
 def test_tm_nearest_neighbor_short():
     with pytest.raises(PrimerError):
         tm_nearest_neighbor("A")
+
+
+@pytest.mark.parametrize(
+    "sequence",
+    [
+        "GTAAAACGACGGCCAGT",
+        "ATGCGTACGTACGTAT",
+        "GCGCGCGCGCGC",
+        "ACGTACGTACGT",
+        "TTTTTTTTTT",
+        "GGGGCCCCGGGG",
+    ],
+)
+@pytest.mark.parametrize("na_conc", [50.0, 100.0])
+def test_tm_nearest_neighbor_matches_biopython(sequence: str, na_conc: float):
+    expected = mt.Tm_NN(
+        sequence,
+        Na=na_conc,
+        dnac1=62.5,
+        dnac2=0,
+        saltcorr=5,
+        nn_table=mt.DNA_NN3,
+    )
+    assert tm_nearest_neighbor(sequence, na_conc=na_conc) == pytest.approx(expected, abs=1e-6)
 
 
 def test_gc_clamp_score():

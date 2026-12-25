@@ -1,6 +1,7 @@
-"""Machine learning for biology.
+"""EXPERIMENTAL: Machine learning for biology.
 
-Submodules:
+Simplified classifiers/clustering/splitters/metrics; no homology-aware split
+validation. Submodules:
 
 * :mod:`biokit.machine_learning.classifiers` — supervised classifiers
 * :mod:`biokit.machine_learning.clustering` — unsupervised clustering
@@ -24,3 +25,6 @@ __all__ = [
     "metrics",
     "splitters",
 ]
+
+EXPERIMENTAL = True
+EXPERIMENTAL_REASON = "simplified classifiers/clustering/splitters/metrics; no homology-aware split validation"

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from nexus.core.logging import get_logger
 from nexus.fusion.models import BiomedicalEntity
+from nexus.fusion.models import Evidence as FusionEvidence
+from nexus.graph.edge import GraphEdge
 from nexus.graph.graph import KnowledgeGraph
 from nexus.reasoning.evidence import Evidence, EvidenceManager
-from nexus.core.logging import get_logger, get_correlation_id, set_correlation_id
 
 _logger = get_logger("evidence_bridge")
 
@@ -77,15 +79,15 @@ def populate_subject_evidence(
         connected_ids.add(edge.source)
 
     for connected_id in connected_ids:
-        entity = entity_map.get(connected_id)
+        connected_entity = entity_map.get(connected_id)
 
-        if entity is None:
+        if connected_entity is None:
             continue
 
-        for item in entity.evidence:
+        for item in connected_entity.evidence:
             _add_fusion_evidence(
                 item,
-                entity,
+                connected_entity,
                 manager,
             )
 
@@ -106,7 +108,7 @@ def populate_subject_evidence(
 
 
 def _add_fusion_evidence(
-    item,
+    item: FusionEvidence,
     entity: BiomedicalEntity,
     manager: EvidenceManager,
 ) -> None:
@@ -154,7 +156,7 @@ def _add_fusion_evidence(
 
 
 def _add_edge_evidence(
-    edge,
+    edge: GraphEdge,
     manager: EvidenceManager,
 ) -> None:
     """Convert graph relationship provenance into reasoning evidence."""

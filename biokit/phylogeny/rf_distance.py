@@ -1,4 +1,4 @@
-"""Robinson-Foulds tree distance."""
+"""EXPERIMENTAL: Robinson-Foulds tree distance (basic clade comparison only)."""
 
 from __future__ import annotations
 
@@ -32,3 +32,6 @@ def robinson_foulds_distance(tree_a: Tree, tree_b: Tree) -> int:
 
 
 __all__ = ["robinson_foulds_distance"]
+
+EXPERIMENTAL = True
+EXPERIMENTAL_REASON = "RF distance covers basic clade comparison only"
