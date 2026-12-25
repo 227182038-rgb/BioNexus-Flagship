@@ -138,3 +138,22 @@ existing faithful venv `D:\bnx-final-venv312`.
 - `bandit` / `semgrep` `NOT_VERIFIED` (not installed; Ruff S rules used).
 - External BLAST+ and live knowledge clients `NOT_VERIFIED` (HR-008).
 - Scientific expert review pending (HR-001).
+
+### CLAIM-002 assessment (pending human decision, HR-002)
+
+The package declares ``Development Status :: 5 - Production/Stable``
+(pyproject.toml:classifiers). Measured state supports strong *engineering*
+maturity (523 tests, strict mypy, ruff, full security audit, reproducibility
+benchmarks, offline eval harness 30/30) but **not** operational maturity:
+there is no deployment topology, load test, monitoring/alerting,
+backup/restore, incident-response runbook, or supported-version policy in the
+tree (SECURITY.md describes active development only).
+
+Per the ledger remediation, the owner must either:
+(a) supply operational evidence (deployment, load, monitoring, backup/restore,
+    incident response, supported versions), or
+(b) downgrade the classifier to ``4 - Beta``.
+
+This decision is left to the human reviewer; no classifier change was made
+unilaterally (see ledger note HR-002). Once decided, update pyproject.toml
+and re-run the acceptance command in ledger.json CLAIM-002.
