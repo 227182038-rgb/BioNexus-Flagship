@@ -1,0 +1,50 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage[capitalize]{cleveref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage[margin=1in]{geometry}
+
+\hypersetup{colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  frame=single,
+  language=Python,
+  keywordstyle=\color{blue},
+  stringstyle=\color{green!50!black},
+  commentstyle=\color{gray},
+}
+
+\title{The Prime Directive: A Verified Architecture for AI-Augmented Bioinformatics}
+\author{Anonymous}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+% Fill the abstract using only repository content.
+\end{abstract}
+\section{Introduction}
+% Fill the introduction.
+\section{Architecture}
+% Fill the three-layer architecture (BioKit 2.0, NEXUS Omega, Bridge).
+\section{The Prime Directive}
+% Fill P1-P10 invariants and enforcement points.
+\section{Implementation}
+% Fill implementation details (Pydantic v2, Hatchling, Ruff, mypy, pytest, defusedxml).
+\section{Results}
+% Fill test suite, benchmarks, eval harness, differential validation results.
+\section{Discussion}
+% Fill discussion of separation of deterministic and probabilistic computation.
+\section{Limitations}
+% Fill limitations (in-memory ledger, bridge coverage, EXPERIMENTAL labels, unverified CI/Docker/live LLM).
+\section{Availability}
+% Fill availability (GitHub, Apache-2.0).
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

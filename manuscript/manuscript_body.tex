@@ -1,0 +1,357 @@
+% ========================================================================
+% BioNexus-Flagship Manuscript Body — drafted strictly from repo content
+% Drop this into template.tex in place of the "% Fill the ..." placeholders.
+% Source: bionexus/manuscript/masterprompt.md + experimental_log.md + idea_sparse.md
+% ========================================================================
+
+\begin{abstract}
+Modern biology research increasingly relies on two complementary computational
+modalities: deterministic bioinformatics (sequence analysis, alignment, ORF
+finding, parsing --- computations with single correct answers given identical
+inputs) and AI-assisted interpretation (literature synthesis, hypothesis
+ranking, natural-language explanation --- probabilistic outputs that must be
+evidence-grounded and uncertainty-quantified). Existing tools address one
+modality or the other, leaving researchers to manually bridge the two. We
+present \textbf{BioNexus-Flagship}, a unified Apache-2.0 platform that pairs
+\textbf{BioKit 2.0} (23 deterministic bioinformatics subpackages) with
+\textbf{NEXUS $\Omega$} (an interpretation platform with 19 subpackages) via a
+\textbf{Bridge} layer of 23 read-only adapter programs that enforce a
+determinism boundary. The platform implements the \emph{Prime Directive},
+ten invariants (P1--P10) that separate deterministic computation from AI
+interpretation at the type, evidence, and engine levels. In the audit
+environment (Windows 11, Python 3.12.10) the unified test suite passes 648
+tests with 78.44\% line coverage, a strict mypy check is clean over 250 source
+files, ruff lint passes, and a 30-case deterministic offline evaluation harness
+passes all thresholds. Docker build, cross-platform CI execution, and live LLM
+quality remain unverified locally.
+\end{abstract}
+
+\section{Introduction}
+
+The application of large language models (LLMs) to biology has produced
+impressive demonstrations but suffers from a recurring failure mode: LLMs
+\emph{fabricate biological facts} when asked to perform computations that have
+single correct answers. A model asked to compute GC content, find open reading
+frames, or design PCR primers may produce plausible-sounding but numerically
+wrong output. Prompt engineering and chain-of-thought do not eliminate the
+problem; they merely reduce its frequency.
+
+A growing consensus holds that the correct architectural response is not to
+make LLMs better at arithmetic, but to \emph{forbid them from doing it}.
+Deterministic bioinformatics computations should be delegated to validated
+software, and the LLM should consume the validated output as evidence. This
+separation is easy to state and difficult to enforce: it requires a formal
+boundary between the two computational modalities, content-addressed provenance
+so AI-modified results cannot masquerade as deterministic, and an evidence
+ledger that tracks the origin and confidence of every claim.
+
+\textbf{BioNexus-Flagship} is our implementation of this architecture. The
+platform enforces a hard boundary between deterministic biological computation
+and AI-assisted interpretation, implemented as ten invariants we call the Prime
+Directive (P1--P10). BioKit 2.0 performs the computation; NEXUS $\Omega$
+interprets it; the Bridge is the only place NEXUS learns BioKit's concrete API.
+We argue that this enforced separation is a necessary architectural invariant
+for trustworthy AI in biology, while heuristic modules are labelled
+\texttt{EXPERIMENTAL} pending expert review.
+
+\section{Architecture}
+
+Figure~\ref{fig:architecture} shows the platform's layering. The user
+interacts through a unified CLI, Python SDK, REST API, or web UI. Requests
+descend through the NEXUS orchestrator, through intelligence modules, and
+terminate at the Bridge layer when deterministic computation is required. The
+Bridge dispatches to BioKit 2.0, which produces a content-addressed
+\texttt{BioKitOutput} that automatically enters the evidence ledger as
+\texttt{EvidenceClass.DETERMINISTIC}.
+
+\begin{figure}[t]
+\centering
+\begin{verbatim}
+                User (CLI / SDK / API / Web)
+                              |
+                +-----------------------------+
+                |     NEXUS Orchestrator      |
+                |  (agents, intelligence,     |
+                |   RAG, memory, reports)     |
+                +-----------------------------+
+                              |
+                +-----------------------------+
+                |       Bridge Layer          |
+                |  (23 BioKitProgram          |
+                |   adapters)                 |
+                +-----------------------------+
+                              |
+                +-----------------------------+
+                |       BioKit 2.0            |
+                |  (23 subpackages)           |
+                +-----------------------------+
+\end{verbatim}
+\caption{BioNexus-Flagship three-layer architecture. The bridge is the only
+place where NEXUS learns about BioKit's concrete API, enforcing the Prime
+Directive that AI modules may not modify deterministic outputs.}
+\label{fig:architecture}
+\end{figure}
+
+**BioKit 2.0** (deterministic substrate, version 2.0.0) provides 23
+subpackages: sequence, io, alignment, assembly, annotation, blast, primer,
+crispr, popgen, structural, phylogeny, machine\_learning, restriction, rna,
+statistics, translation, codon, kmers, motifs, models, types, and utils. All
+computations are deterministic: given identical inputs they produce bit-identical
+outputs across runs, environments, and Python versions. No random seeds without
+explicit input, no wall-clock calls, no network access inside computational
+subpackages.
+
+**NEXUS $\Omega$** (AI interpretation layer, version 0.1.0) provides 19
+subpackages: core (engine, evidence ledger, claim graph, gate state),
+intelligence, providers, agents, rag, knowledge, memory, reports, plugins,
+api, application, cli, fusion, graph, normalization, pipeline, reasoning,
+web, and workflows. Providers include a built-in offline \texttt{DummyProvider}
+(default) plus OpenAI, Anthropic, Gemini, GLM, Ollama, and OpenRouter as
+opt-in extras.
+
+**Bridge** (integration layer, version 1.0.0) exposes 23 read-only
+\texttt{BioKitProgram} adapters covering sequence GC/complexity, FASTA/GFF3/BED
+parsing, Needleman-Wunsch/Smith-Waterman/Gotoh alignment, ORF finding,
+translation, k-mer counting, BLAST parsing/filtering, CRISPR guide design,
+off-target search, primer design/Tm, population genetics (HWE, Weir-Cockerham
+F\textsubscript{ST}), restriction enzymes, RNA transcription/reverse-transcription,
+assembly GC/N50/L50, structural distances/loader, and phylogeny
+Newick/tree/RF/UPGMA. The Bridge is the only place NEXUS touches BioKit's
+concrete API; wrappers introduce no non-determinism.
+
+\section{The Prime Directive}
+
+The platform enforces a single architectural invariant, the \emph{Prime
+Directive}:
+
+\begin{quote}
+\textit{Never replace deterministic biological computation. All biological
+calculations remain inside BioKit or other validated scientific software.
+NEXUS exists to interpret, validate, explain, reason, retrieve evidence,
+generate reports, quantify uncertainty, orchestrate workflows, and assist
+researchers.}
+\end{quote}
+
+This is enforced at three levels:
+
+\begin{table}[h]
+\centering
+\caption{Prime Directive invariants (P1--P10) and their enforcement points.}
+\label{tab:prime-directive}
+\begin{tabular}{lp{5.2cm}p{3.6cm}}
+\toprule
+Invariant & Meaning & Enforcement point \\
+\midrule
+P1 & BioKit computations are deterministic & biokit/ subpackages; tests \\
+P2 & BioKit outputs are content-addressed & Evidence Ledger fingerprint \\
+P3 & NEXUS agents may not modify BioKit state & read-only Bridge wrappers \\
+P4 & Claims require provenance chains & Engine.register\_claim() \\
+P5 & Deterministic claims: no uncertainty envelope & Engine invariant check \\
+P6 & AI-assisted claims: must carry uncertainty & Engine invariant check \\
+P7 & Provenance chains are acyclic & CyclicProvenanceError \\
+P8 & Evidence is append-only and immutable & EvidenceLedger.add() \\
+P9 & Dual-use biosafety pre-screen & sdk.interpret() $\rightarrow$ screen\_dual\_use() \\
+P10 & EXPERIMENTAL features quarantined & biokit/experimental.py \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Content-addressed evidence model}
+
+Every BioKit output entering NEXUS is fingerprinted:
+
+\begin{equation*}
+\texttt{fingerprint} = \text{SHA-256}(\text{program} \parallel
+\text{serialized\_inputs} \parallel \text{serialized\_outputs} \parallel
+\text{biokit\_version})
+\end{equation*}
+
+The \texttt{evidence.id} \emph{is} the fingerprint, so any tampering breaks the
+provenance chain. Claims reference evidence by \texttt{evidence\_id}.
+
+\subsection{Claim lifecycle}
+
+1. BioKit computation via \texttt{Engine.run\_biokit(program, inputs)} $\rightarrow$
+   \texttt{BioKitOutput}.
+2. Output registered as evidence via \texttt{EvidenceLedger.add()} $\rightarrow$
+   \texttt{evidence\_id} (fingerprint).
+3. Deterministic claim via \texttt{register\_biokit\_claim()}
+   (uncertainty = None, confidence = 1.0).
+4. AI-assisted interpretation produces a claim carrying an uncertainty envelope.
+5. Claim edges connect related claims with typed relationships
+   (SUPPORTS / CONTRADICTS / REFINES / DERIVES\_FROM).
+
+\subsection{Enforcement levels}
+
+The Directive is enforced at the \textbf{type level} (\texttt{BioKitOutput} is a
+frozen model with \texttt{deterministic=True} fixed by construction), at the
+\textbf{evidence level} (\texttt{BioKitOutput.as\_evidence()} returns an
+\texttt{Evidence} record with \texttt{source\_class=DETERMINISTIC}, the only
+class exempt from confidence decay), and at the \textbf{Engine level} (any
+attempt to register a deterministic claim with an uncertainty envelope raises
+\texttt{DeterministicClaimHasUncertaintyError}; any attempt to register an AI
+claim without one raises \texttt{AIClaimMissingUncertaintyError}).
+
+\section{Implementation}
+
+BioNexus is implemented in Python 3.10+ and comprises approximately 24,000
+lines across 249 Python files in \texttt{biokit}, \texttt{nexus}, \texttt{bridge},
+and \texttt{evals}. Key engineering choices:
+
+\begin{itemize}
+\item \textbf{Pydantic v2} for NEXUS API/data models and frozen dataclass value
+  types for BioKit.
+\item \textbf{Hatchling} as the build backend, producing a single wheel that
+  installs the three packages (\texttt{biokit}, \texttt{nexus}, \texttt{bridge}).
+\item \textbf{Ruff} for linting with a strict ruleset (pycodestyle, Pyflakes,
+  isort, bugbear, pyupgrade, ruff-specific, simplify, bandit, Perflint).
+\item \textbf{mypy} type checking in strict mode for \texttt{nexus},
+  \texttt{bridge}, \texttt{biokit}, and \texttt{evals}.
+\item \textbf{pytest} with coverage gating at 65\% (limited by optional LLM
+  provider SDKs that cannot be tested without credentials).
+\item \textbf{Hypothesis} property-based tests for sequence invariants
+  (e.g., GC fraction $\in [0,1]$, complement is involutive).
+\item \textbf{defusedxml} hardening for BLAST and PubMed XML: entity
+  declarations and external references are rejected while benign NCBI DOCTYPE
+  declarations are allowed.
+\end{itemize}
+
+\section{Results}
+
+\subsection{Test suite}
+
+In the audit environment (Windows 11, Python 3.12.10, pytest 9.2.0) the unified
+offline test suite collected and passed \textbf{648 tests} with \textbf{78.44\%}
+line coverage (coverage gate 65\%). The suite covers unit tests, NEXUS
+core/API/security tests, integration tests, property-based tests, independent
+differential reference validation with fresh random seeds, AI-reliability
+tests, evaluation-harness tests, and benchmark smoke tests. The baseline audit
+(360 tests) was extended with fingerprint-stability tests for all 23 programs
+(92 tests), uncertainty-calibration tests (22 tests), and provenance-mutation
+tests (11 tests). These numbers are single-environment measurements; the
+OS/Python CI matrix is defined in \texttt{.github/workflows/ci.yml} but had not
+been executed in the local audit environment.
+
+\begin{table}[h]
+\centering
+\caption{Final local audit gates (clean Python 3.12.10 venv).}
+\label{tab:audit-gates}
+\begin{tabular}{lll}
+\toprule
+Check & Result & Source \\
+\midrule
+Full test suite & 648 passed, 78.44\% coverage, exit 0 & \texttt{tests/} \\
+Strict mypy & No issues, 250 files, exit 0 & \texttt{audit/PROGRESS.md} \\
+Ruff lint & All checks passed, exit 0 & \texttt{audit/PROGRESS.md} \\
+Offline eval harness & 30/30 (100\%), Thresholds: PASS & \texttt{evals/run\_eval.py} \\
+Differential validation & 15 passed (seed 20261223) & \texttt{tests/differential/} \\
+Build & sdist + wheel, exit 0 & \texttt{python -m build} \\
+pip-audit (filtered) & exit 0, 1 ignored (pillow CVE, no fix) & \texttt{audit/PROGRESS.md} \\
+Secrets scan & No matches & \texttt{audit/PROGRESS.md} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Benchmark timings}
+
+A single local benchmark run measured the following mean times (hardware not
+standardized):
+
+\begin{table}[h]
+\centering
+\caption{Benchmark timings from the audit environment (single Windows 11
+machine, Python 3.12.10; not a cross-platform baseline).}
+\label{tab:benchmarks}
+\begin{tabular}{lr}
+\toprule
+Operation & Mean time \\
+\midrule
+DNA reverse complement (1 kb) & 77.75 $\mu$s \\
+Needleman-Wunsch (100 bp $\times$ 100 bp) & 4.65 ms \\
+De Bruijn assembly (1,000 reads) & 63.99 ms \\
+N50 (10,000 contigs) & 1.28 ms \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Eval harness and differential validation}
+
+The offline evaluation harness (\texttt{evals/run\_eval.py}) runs 30 versioned
+deterministic cases with recorded source, license, and SHA-256 checksums.
+Categories are BioKit computations (13 cases), grounding (5), citations (3),
+prompt-injection screening (3), dual-use screening (4), and interpretation
+confidence wiring via \texttt{DummyProvider} (2). All 30 cases pass (100\%),
+meeting the configured thresholds. Differential validation against Biopython,
+SciPy, and brute-force references with a fresh seed reports 15 passed.
+
+\subsection{Reproducibility / Prime Directive verification}
+
+Fingerprint-stability tests across N=5 runs confirm P1 determinism: all 23
+registered BioKit programs produce a bit-identical content fingerprint across
+runs (\texttt{unique\_fps} = 1 per program). P2 content-addressed evidence is
+confirmed: changing any input component changes the fingerprint, and distinct
+programs yield distinct fingerprints. Provenance-mutation experiments show that
+a single-nucleotide substitution changes the output fingerprint (cascade
+sensitivity), while re-running identical inputs yields an identical fingerprint
+(determinism).
+
+\section{Discussion}
+
+The enforced separation between deterministic and probabilistic computation
+addresses the most common failure mode of LLM-based biology tools: fabrication
+of numerical results. By routing every biological computation through BioKit and
+recording its output as \texttt{EvidenceClass.DETERMINISTIC}, the platform
+provides a verifiable audit trail from any AI-generated claim back to the
+deterministic computation that supports it. The content-addressed evidence
+ledger (P2) and acyclic provenance graph (P7) make tampering detectable at the
+provenance-chain level, while the dual-use biosafety pre-screen (P9) refuses
+blocked requests before any agent dispatch.
+
+Compared with related work (BioAgents, BioRAGent, BioMaster, BioGAIP,
+BioCopilot, PEAT, BloClaw), BioNexus-Flagship's distinguishing properties are
+the code-enforced compute/interpretation boundary, the content-addressed
+evidence ledger with SHA-256 fingerprints, uncertainty typing (deterministic
+confidence = 1.0 versus AI-assisted claims requiring an uncertainty envelope),
+and acyclic provenance enforcement. None of the surveyed platforms combines all
+four.
+
+\section{Limitations}
+
+\begin{itemize}
+\item The Bridge currently registers 23 BioKit programs covering selected
+  functions; other BioKit modules (e.g., visualization, phylogeny tree
+  building) are not exposed through the NEXUS facade.
+\item Heuristic modules (primer/CRISPR scoring, assembly, ML utilities,
+  phylogeny helpers, linkage disequilibrium, and some structural/reasoning/
+  retrieval components) are labelled \texttt{EXPERIMENTAL} and await
+  independent validation or expert review.
+\item The evidence ledger is in-memory; production deployments require a
+  persistent backend.
+\item Live LLM provider quality and cost/latency behaviour are not verified by
+  the offline suite; provider-backed evaluation must be run opt-in with
+  credentials and human review.
+\item Cross-platform CI matrix execution, Docker build, and \texttt{mkdocs
+  build --strict} were not executed in the local audit environment and remain
+  unverified.
+\item The \texttt{Development Status :: 5 - Production/Stable} classifier
+  lacks deployment, load, monitoring, backup/restore, and incident-response
+  evidence (CLAIM-002, NEEDS\_HUMAN); this is left for human decision.
+\end{itemize}
+
+\section{Availability}
+
+BioNexus-Flagship is available at
+\url{https://github.com/227182038-rgb/BioNexus-Flagship} under the Apache
+License 2.0. Installation:
+
+\begin{verbatim}
+git clone https://github.com/227182038-rgb/BioNexus-Flagship.git
+cd BioNexus-Flagship
+pip install -e ".[dev,ml,viz,web,openai,anthropic,gemini,glm,ollama]"
+\end{verbatim}
+
+Documentation sources are in the repository; hosted documentation is not
+claimed as deployed.
+
+\bibliographystyle{plain}
+\bibliography{references}
